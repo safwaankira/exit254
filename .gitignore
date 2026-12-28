@@ -2,3 +2,4 @@ node_modules/
 target/
 .exit254/
 *.wtns
+test_snapshots/

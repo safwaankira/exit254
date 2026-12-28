@@ -1,0 +1,20 @@
+name: test
+on: [push, pull_request]
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run demo
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: cargo test --manifest-path contracts/Cargo.toml
+      - run: cargo test --manifest-path examples/quiet-limit/contract/Cargo.toml
+      - run: cargo test --manifest-path examples/quiet-limit-moved/contract/Cargo.toml

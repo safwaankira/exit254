@@ -56,6 +56,13 @@ test('JavaScript, circuit and constants agree for 1 to 9 inputs', () => {
   }
 });
 
+test('WHY WE SWAP: untouched circomlib Poseidon compiles on the new curve and gives a different hash', () => {
+  const original = path.join(ROOT, 'node_modules/circomlib/circuits/poseidon.circom');
+  const got = run(`include "${original}";\ncomponent main = Poseidon(2);`, 'bls12381', { inputs: [1, 2] });
+  assert.equal(typeof got, 'bigint');
+  assert.notEqual(got, poseidon([1, 2]));
+});
+
 test('WHY WE STOP: Num2Bits(254) refuses honest numbers on the new curve', () => {
   const c = 'include "circomlib/circuits/bitify.circom";\ntemplate T() { signal input a; signal output o; component b = Num2Bits(254); b.in <== a; o <== 1; }\ncomponent main = T();';
   assert.equal(run(c, 'bn128', { a: R_BN254 - 1n }), 1n);
