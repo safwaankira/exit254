@@ -38,11 +38,22 @@ export function copyCircuits(root, out) {
   }
 }
 
+/** Deepest folder that holds all of these. */
+function common(paths) {
+  const parts = paths.map((p) => path.resolve(p).split(path.sep));
+  let i = 0;
+  while (parts.every((p) => i < p.length && p[i] === parts[0][i])) i++;
+  return parts[0].slice(0, i).join(path.sep) || path.sep;
+}
+
 const clean = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 
 export function compile(file, curve, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
-  const r = spawnSync(process.execPath, [path.join(PKG('circom2'), 'cli.js'), file, '--r1cs', '--wasm', '-p', curve, '-l', library(curve), '-o', outDir], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  // The bundled compiler can't follow "../" out of the folder it starts in, so start it above everything it reads.
+  file = path.resolve(file); outDir = path.resolve(outDir);
+  const cwd = common([path.dirname(file), outDir, library(curve)]);
+  const r = spawnSync(process.execPath, [path.join(PKG('circom2'), 'cli.js'), file, '--r1cs', '--wasm', '-p', curve, '-l', library(curve), '-o', outDir], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
   const text = clean(r.stdout + r.stderr), name = path.basename(file, '.circom');
   const r1cs = path.join(outDir, `${name}.r1cs`);
   if (r.status !== 0 || !fs.existsSync(r1cs)) {

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { compile, snarkjs } from '../src/circuits.js';
 import { lintRepo, R_BLS, R_BN254 } from '../src/lint.js';
+import { move } from '../src/move.js';
 import { PKG, poseidon } from '../src/poseidon.js';
 import { decodeContractId, encodeContractId } from '../src/rpc.js';
 import { moveRust } from '../src/rust.js';
@@ -115,6 +116,15 @@ test('Rust move: types, sizes and the field size change; unrelated files do not'
   const out = moveRust('use soroban_sdk::crypto::bn254::Bn254Fr; type A = BytesN<64>; type B = BytesN<128>; let c = env.crypto().bn254();');
   assert.equal(out, 'use soroban_sdk::crypto::bls12_381::Bls12381Fr; type A = BytesN<96>; type B = BytesN<192>; let c = env.crypto().bls12_381();');
   assert.equal(moveRust('struct Sig(BytesN<64>);'), 'struct Sig(BytesN<64>);');
+});
+
+test('move works on a project outside this folder, with circuits split over several files', () => {
+  const d = project({
+    'circuits/app/main.circom': `${P}include "../common/hash.circom";\ncomponent main = H();`,
+    'circuits/common/hash.circom': `${P}include "../../node_modules/circomlib/circuits/poseidon.circom";\ntemplate H() { signal input a; signal output o; component p = Poseidon(1); p.inputs[0] <== a; o <== p.out; }`,
+  });
+  const r = move(d, path.join(tmp(), 'out'));
+  assert.equal(r.circuits[0].verdict, 'moved', r.circuits[0].after?.error);
 });
 
 test('the moved example keeps its test file word for word', () => {
