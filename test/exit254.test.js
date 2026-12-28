@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { compile, snarkjs } from '../src/circuits.js';
-import { lintRepo, R_BLS, R_BN254 } from '../src/lint.js';
+import { lintRepo, R_BLS, R_BN254, walk } from '../src/lint.js';
 import { move } from '../src/move.js';
 import { PKG } from '../src/npm.js';
 import { poseidon } from '../src/poseidon.js';
@@ -231,4 +231,21 @@ test('live check: a slow node does not hold up the answer', async (t) => {
   const from = Date.now();
   assert.equal((await checkContract(id)).verdict, 'exposed');
   assert.ok(Date.now() - from < 5500, 'the second node should answer');
+});
+
+test('linter: a project without "component main" is still checked, from the templates nothing else uses', () => {
+  const r = lintRepo(project({
+    'inner.circom': `${P}include "circomlib/circuits/bitify.circom";\ntemplate Inner() { signal input a; component b = Num2Bits(254); b.in <== a; }`,
+    'top.circom': `${P}include "./inner.circom";\ntemplate Top() { signal input a; component i = Inner(); i.a <== a; }\ntemplate Other() { signal input a; }`,
+  }));
+  assert.deepEqual(r.circuits.map((c) => [c.template, c.verdict]), [['Top', 'stop'], ['Other', 'movable']]);
+  assert.match(r.circuits[0].findings[0].fix, /255 bits/);
+});
+
+test('check and move agree on which contract files change', () => {
+  const root = path.join(ROOT, 'examples/quiet-limit');
+  const listed = new Set(lintRepo(root).code.filter((f) => f.file.endsWith('.rs')).map((f) => f.file));
+  const d = project({ 'src/vk.rs': '//! BN254 key\npub const A: [u8; 64] = [0; 64];\n// sizes\nfn f(sig: BytesN<64>) {}', 'src/other.rs': 'fn g(a: BytesN<64>) {}' });
+  assert.deepEqual(lintRepo(d).code.map((f) => [f.file, f.lines]), [['src/vk.rs', 1]]);
+  assert.deepEqual([...listed].sort(), walk(root, ['.rs']).filter((f) => { const s = fs.readFileSync(f, 'utf8'); return moveRust(s) !== s; }).map((f) => path.relative(root, f)).sort());
 });

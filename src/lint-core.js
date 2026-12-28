@@ -96,7 +96,7 @@ export function resolveInclude(inc, from, disk) {
   return { missing: inc };
 }
 
-const BLOCK = /\b(?:template|function)\s+(?:(?:custom|parallel)\s+)*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/g;
+const BLOCK = /\b(template|function)\s+(?:(?:custom|parallel)\s+)*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/g;
 const CALL = /\b([A-Za-z_$][\w$]*)\s*\(/g;
 const WORDS = new Set(['if', 'for', 'while', 'return', 'log', 'assert', 'else', 'do', 'template', 'function', 'parallel', 'main', 'public']);
 
@@ -106,7 +106,7 @@ export function blocks(s) {
   for (const m of s.matchAll(BLOCK)) {
     let i = m.index + m[0].length, depth = 1;
     while (i < s.length && depth) { if (s[i] === '{') depth++; else if (s[i] === '}') depth--; i++; }
-    out.push({ name: m[1], at: m.index, bodyAt: m.index + m[0].length, body: s.slice(m.index + m[0].length, i) });
+    out.push({ kind: m[1], name: m[2], at: m.index, bodyAt: m.index + m[0].length, body: s.slice(m.index + m[0].length, i) });
   }
   return out;
 }
@@ -133,12 +133,12 @@ function reach(main, disk) {
 }
 
 /** The parts that `component main` really uses: project blocks, library calls, and names nobody defines. */
-function used(files, main, names) {
+function used(files, main, names, entry) {
   const defs = new Map();
   for (const [file, f] of files) for (const b of blocks(f.s)) if (!defs.has(b.name)) defs.set(b.name, { ...b, file });
-  const s = files.get(main).s, at = s.search(/\bcomponent\s+main\b/);
+  const s = files.get(main).s, at = entry ? 0 : s.search(/\bcomponent\s+main\b/);
   const parts = [], lib = [], unknown = [], seen = new Set();
-  const queue = [{ file: main, bodyAt: at, body: s.slice(at, s.indexOf(';', at) + 1) }];
+  const queue = [{ file: main, bodyAt: at, body: entry ? `${entry}(` : s.slice(at, s.indexOf(';', at) + 1) }];
   // circomlib files this circuit includes, whichever file does the including
   const included = new Set([...files.values()].flatMap((f) => f.includes.filter((i) => i.lib).map((i) => i.lib)));
   while (queue.length) {
@@ -158,10 +158,20 @@ function used(files, main, names) {
 
 const TABLE = 20;
 
-export function lintCircuit(main, disk, names) {
-  const findings = [], files = reach(main, disk), use = used(files, main, names), said = new Set();
+/** What a person can do about a stop. */
+function advice({ what, why }) {
+  if (/BabyJubjub/.test(what + why)) return 'Use Jubjub, the curve made for BLS12-381, or leave this circuit where it is for now.';
+  if (/Num2Bits|Bits2Num|AliasCheck|CompConstant/.test(what)) return 'If the number is always small, split it into fewer bits. If it can be any value, use 255 bits and also check it is below the new field size.';
+  if (/hash|MiMC|Poseidon/i.test(what + why)) return 'Use a hash with BLS12-381 constants, such as the Poseidon that comes with Exit254.';
+  if (/half of the BN254/.test(why)) return 'Compare against half of the new field size instead.';
+  if (/modulus/.test(what)) return 'Find out what the number protects, then use the BLS12-381 field size.';
+}
+
+/** Checks what `component main` uses, or what the template called `entry` uses. */
+export function lintCircuit(main, disk, names, entry) {
+  const findings = [], files = reach(main, disk), use = used(files, main, names, entry), said = new Set();
   const add = (level, file, at, what, why, more) => {
-    const f = { level, file: inside(disk.root, file), line: lineOf(files.get(file).s, at), what, why, ...more }, k = `${f.file}:${f.line}:${what}`;
+    const f = { level, file: inside(disk.root, file), line: lineOf(files.get(file).s, at), what, why, ...(level === 'stop' && !more?.undefined && { fix: advice({ what, why }) }), ...more }, k = `${f.file}:${f.line}:${what}`;
     if (!said.has(k)) { said.add(k); findings.push(f); }
   };
   const text = use.parts.map((p) => ({ ...p, nums: bigNumbers(p.body) }));
@@ -195,7 +205,7 @@ export function lintCircuit(main, disk, names) {
     if (loose >= TABLE) add('stop', file, first, `${n} vendored field constants`, 'They all fit BN254, so this looks like a hash built for BN254. It compiles on BLS12-381 with no warning, and no longer matches any reviewed hash.');
     else add('look', file, first, `${n} large constant${n > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again. The old one is wrong after the move.');
   }
-  return { main: inside(disk.root, main), files: files.size, findings, blsTable: text.some(isBls) };
+  return { main: inside(disk.root, main), ...(entry && { template: entry }), files: files.size, findings, blsTable: text.some(isBls) };
 }
 
 /** Anything that must stop, stops. "Already moved" needs a full BLS12-381 table and nothing left to swap. */
@@ -204,9 +214,12 @@ function verdict(c) {
   return has('stop') ? 'stop' : c.blsTable && !has('swap') ? 'already-moved' : 'movable';
 }
 
+// 64 bytes is also the size of an ordinary signature, and those must not grow.
+export const NOT_A_POINT = /sig|ed25519|secp256|pub_?key|public_?key|sha512|digest/i;
+
 const CODE_RULES = [
   ['.rs', /\bcrypto::bn254\b|\bBn254(?:Fr|Fp|G1Affine|G2Affine)?\b|\.bn254\(\)|\bBN254_\w+/g, 'BN254 in the contract', 'Use the bls12_381 types and calls.'],
-  ['.rs', /\bBytesN<(?:64|128)>/g, 'BN254 point size', 'BLS12-381 points are 96 and 192 bytes.', /bn254/i],
+  ['.rs', /\bBytesN<(?:64|128)>|\[(?:u8|0u8|0); (?:64|128)\]/g, 'BN254 point size', 'BLS12-381 points are 96 and 192 bytes.', /bn254/i],
   ['.rs', /0x30,\s*0x64,\s*0x4e,\s*0x72|0x72,\s*0x4e,\s*0x64,\s*0x30|30644e72_?e131a029|21888242871839275222246405745257275088/gi, 'BN254 modulus', 'Range check against the wrong field size.'],
   ['.js', /['"]circomlibjs['"]/g, 'circomlibjs', 'Hashes with BN254 constants. Use the hash that ships with Exit254.'],
   ['.js', /['"`](?:bn128|bn254|alt_bn128)['"`]/gi, 'curve name', 'Ask the prover for bls12381.'],
@@ -220,8 +233,8 @@ export function lintCode(disk) {
     if (raw.length > 2_000_000) continue;
     const s = strip(raw), kind = file.endsWith('.rs') ? '.rs' : '.js';
     for (const [ext, re, what, why, needs] of CODE_RULES) {
-      if (ext !== kind || (needs && !needs.test(s))) continue;
-      const lines = new Set([...s.matchAll(re)].map((m) => lineOf(s, m.index)));
+      if (ext !== kind || (needs && !needs.test(raw))) continue;
+      const lines = new Set([...s.matchAll(re)].map((m) => lineOf(s, m.index)).filter((n) => !needs || !NOT_A_POINT.test(s.split('\n')[n - 1])));
       if (lines.size) out.push({ level: 'todo', file: inside(disk.root, file), line: Math.min(...lines), lines: lines.size, what, why });
     }
   }
@@ -232,9 +245,16 @@ export function lintCode(disk) {
 export const isLibraryCopy = (f) => `/${f}`.includes('/circomlib/circuits/');
 
 export function lintProject(disk, names) {
-  const mains = disk.list(['.circom']).filter((f) => !isLibraryCopy(f) && /^\s*component\s+main\b/m.test(strip(disk.read(f))));
-  const circuits = mains.map((m) => {
-    const c = lintCircuit(m, disk, names);
+  const files = disk.list(['.circom']).filter((f) => !isLibraryCopy(f)).map((file) => ({ file, s: strip(disk.read(file)) }));
+  let todo = files.filter(({ s }) => /^\s*component\s+main\b/m.test(s)).map(({ file }) => [file]);
+  if (!todo.length) {
+    // Some projects add `component main` with a build tool. Then start from every template that no other one uses.
+    const all = files.flatMap(({ file, s }) => blocks(s).map((b) => ({ ...b, file })));
+    const called = new Set(all.flatMap((b) => [...b.body.matchAll(CALL)].map((m) => m[1])));
+    todo = all.filter((b) => b.kind === 'template' && !called.has(b.name)).map((b) => [b.file, b.name]);
+  }
+  const circuits = todo.map(([file, entry]) => {
+    const c = lintCircuit(file, disk, names, entry);
     return { ...c, verdict: verdict(c) };
   });
   return { root: disk.root, circuits, code: lintCode(disk) };

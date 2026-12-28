@@ -2,7 +2,7 @@
 // Only mechanical changes. Whatever looks like BN254 and was not changed is reported, never guessed.
 import fs from 'node:fs';
 import path from 'node:path';
-import { R_BLS, R_BN254, strip, walk } from './lint.js';
+import { NOT_A_POINT, R_BLS, R_BN254, strip, walk } from './lint.js';
 
 const hex = (n) => n.toString(16).padStart(64, '0');
 const BN = hex(R_BN254), BLS = hex(R_BLS);
@@ -20,9 +20,6 @@ function modulus(s) {
   swapList(limbs(BN).reverse(), limbs(BLS).reverse());
   return s.replace(new RegExp(BN, 'gi'), BLS).replaceAll(R_BN254.toString(), R_BLS.toString());
 }
-
-// 64 bytes is also the size of an ordinary signature, and those must not grow.
-const NOT_A_POINT = /sig|ed25519|secp256|pub_?key|public_?key|sha512|digest/i;
 
 function sizes(s) {
   return s.split('\n').map((l) => (NOT_A_POINT.test(l) ? l : l

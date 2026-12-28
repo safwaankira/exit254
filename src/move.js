@@ -10,6 +10,7 @@ export function move(root, out, { onCircuit = () => {} } = {}) {
   out = path.resolve(out);
   if (out === root || root.startsWith(out + path.sep)) throw new Error('Pick an output folder that is not the project itself.');
   const report = lintRepo(root);
+  if (report.circuits.some((c) => c.template)) throw new Error('No circuit here has a "component main" line. If a tool adds it, run that tool first, then move its output.');
   copyCircuits(root, path.join(out, 'build', 'original'));
   copyCircuits(root, path.join(out, 'project'), { moved: true });
   for (const c of report.circuits) {
