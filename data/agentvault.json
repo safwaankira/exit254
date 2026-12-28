@@ -1,0 +1,38 @@
+{
+ "repo": "vwfest/agentvault",
+ "commit": "f4a093668e0d6c6923d6f9c16e9993139525f0fd",
+ "ranAt": "2026-12-28",
+ "constraints": {
+  "before": 1566,
+  "after": 1758
+ },
+ "byTool": {
+  "files": 4,
+  "lines": 43
+ },
+ "byHand": {
+  "files": 3,
+  "added": 41,
+  "removed": 45
+ },
+ "contractTests": {
+  "before": [
+   35,
+   35
+  ],
+  "after": [
+   35,
+   35
+  ]
+ },
+ "proverTests": {
+  "before": [
+   12,
+   12
+  ],
+  "after": [
+   12,
+   12
+  ]
+ }
+}

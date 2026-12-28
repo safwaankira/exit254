@@ -1,0 +1,127 @@
+circuit: 1566 -> 1758 constraints
+contract: contracts/agent-vault/src/groth16.rs, 23 lines rewritten, 0 listed for a look
+contract: contracts/agent-vault/src/lib.rs, 2 lines rewritten, 0 listed for a look
+contract: contracts/agent-vault/src/test.rs, 9 lines rewritten, 2 listed for a look
+contract: contracts/agent-vault/src/vk.rs, 9 lines rewritten, 0 listed for a look
+contract: contracts/mldsa-account/src/test.rs, 0 lines rewritten, 2 listed for a look
+wrote contracts/agent-vault/src/vk.rs
+before contracts: exit 0
+test test::create_escrows_budget_and_assigns_ids ... ok
+test test::measures_groth16_and_submit_budget ... ok
+test test::missing_auction_errors ... ok
+test test::boundary_bid_one_stroop_and_exact_max_budget ... ok
+test test::rejects_bad_reveal_amount_and_commitment ... ok
+test test::rejects_double_clear_after_settlement ... ok
+test test::rejects_duplicate_bid_and_early_clear ... ok
+test test::rejects_invalid_create_params ... ok
+test test::rejects_empty_commitment_reinit_vk_and_i128_boundary_budgets ... ok
+test test::rejects_late_reveal_double_reveal_unknown_bidder_and_invalid_amounts ... ok
+test test::rejects_over_budget_proof_generation ... ok
+test test::rejects_late_commit_and_early_reveal ... ok
+test test::rejects_proof_replayed_for_other_auction_or_budget ... ok
+test test::rejects_unauthorized_calls_without_auth ... ok
+test test::rejects_tampered_proof_bytes ... ok
+test test::rejects_zero_bid_proof_generation ... ok
+test test::tie_breaker_selects_lexicographically_smaller_address ... ok
+test test::sealed_bid_reveal_and_lowest_bid_clears ... ok
+test test::verify_bid_proof_rejects_zero_and_corrupted_g1_g2_bytes ... ok
+test test::zero_bids_committed_cancels_and_refunds_poster ... ok
+test test::unrevealed_bids_ignored_during_clear ... ok
+test test::zero_reveal_cancels_and_refunds_poster ... ok
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.54s
+test test::measures_mldsa65_check_auth_budget ... ok
+test test::measures_combined_mldsa_and_groth16_submit ... ok
+test test::mldsa_account_can_submit_sealed_bid ... ok
+test test::test_all_zero_and_all_ff_signatures_rejected ... ok
+test test::test_corrupted_public_key_rejects_valid_signature ... ok
+test test::test_owner_and_pubkey_hash_match_deployed_key ... ok
+test test::test_signature_by_other_key ... ok
+test test::test_signature_of_other_payload ... ok
+test test::test_signature_with_wrong_context ... ok
+test test::test_valid_signature ... ok
+test test::test_single_bit_flip_in_signature_rejected ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s
+test test::transfer_requires_balance ... ok
+test test::mint_transfer_and_metadata ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+before prover: exit 0
+# Subtest: proves a valid bid and verifies the Groth16 proof
+# Subtest: rejects a zero bid before proving
+# Subtest: rejects a bid above max_budget before proving
+# Subtest: tampered public signals fail local verification
+# Subtest: bidder hash is deterministic and role-bound
+# Subtest: encoded proof uses Soroban G1/G2 lengths
+# Subtest: proves boundary bid equal to 1 stroop
+# Subtest: proves boundary bid equal to exact max_budget
+# Subtest: rejects negative bid, non-positive max_budget, and u64 overflow before proving
+# Subtest: tampered proof pi_a, pi_b, and pi_c fail local verification
+# Subtest: tampered commitment, max_budget, and bidder_hash public signals fail verification
+# Subtest: bigIntToBytes32 rejects negative and >32-byte field elements
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3572.739805
+after contracts: exit 0
+test test::create_escrows_budget_and_assigns_ids ... ok
+test test::measures_groth16_and_submit_budget ... ok
+test test::missing_auction_errors ... ok
+test test::boundary_bid_one_stroop_and_exact_max_budget ... ok
+test test::rejects_bad_reveal_amount_and_commitment ... ok
+test test::rejects_double_clear_after_settlement ... ok
+test test::rejects_empty_commitment_reinit_vk_and_i128_boundary_budgets ... ok
+test test::rejects_invalid_create_params ... ok
+test test::rejects_duplicate_bid_and_early_clear ... ok
+test test::rejects_late_reveal_double_reveal_unknown_bidder_and_invalid_amounts ... ok
+test test::rejects_over_budget_proof_generation ... ok
+test test::rejects_late_commit_and_early_reveal ... ok
+test test::rejects_tampered_proof_bytes ... ok
+test test::rejects_unauthorized_calls_without_auth ... ok
+test test::rejects_proof_replayed_for_other_auction_or_budget ... ok
+test test::rejects_zero_bid_proof_generation ... ok
+test test::tie_breaker_selects_lexicographically_smaller_address ... ok
+test test::sealed_bid_reveal_and_lowest_bid_clears ... ok
+test test::verify_bid_proof_rejects_zero_and_corrupted_g1_g2_bytes ... ok
+test test::zero_bids_committed_cancels_and_refunds_poster ... ok
+test test::unrevealed_bids_ignored_during_clear ... ok
+test test::zero_reveal_cancels_and_refunds_poster ... ok
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.89s
+test test::measures_mldsa65_check_auth_budget ... ok
+test test::mldsa_account_can_submit_sealed_bid ... ok
+test test::measures_combined_mldsa_and_groth16_submit ... ok
+test test::test_all_zero_and_all_ff_signatures_rejected ... ok
+test test::test_corrupted_public_key_rejects_valid_signature ... ok
+test test::test_owner_and_pubkey_hash_match_deployed_key ... ok
+test test::test_signature_of_other_payload ... ok
+test test::test_signature_by_other_key ... ok
+test test::test_signature_with_wrong_context ... ok
+test test::test_valid_signature ... ok
+test test::test_single_bit_flip_in_signature_rejected ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s
+test test::transfer_requires_balance ... ok
+test test::mint_transfer_and_metadata ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+after prover: exit 0
+# Subtest: proves a valid bid and verifies the Groth16 proof
+# Subtest: rejects a zero bid before proving
+# Subtest: rejects a bid above max_budget before proving
+# Subtest: tampered public signals fail local verification
+# Subtest: bidder hash is deterministic and role-bound
+# Subtest: encoded proof uses Soroban G1/G2 lengths
+# Subtest: proves boundary bid equal to 1 stroop
+# Subtest: proves boundary bid equal to exact max_budget
+# Subtest: rejects negative bid, non-positive max_budget, and u64 overflow before proving
+# Subtest: tampered proof pi_a, pi_b, and pi_c fail local verification
+# Subtest: tampered commitment, max_budget, and bidder_hash public signals fail verification
+# Subtest: bigIntToBytes32 rejects negative and >32-byte field elements
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3719.648789
