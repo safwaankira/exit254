@@ -1,0 +1,50 @@
+[
+  {
+    "repo": "ALFA117/MongliPool",
+    "commit": "84e4b85ae01d33d956331aadfe13678ae183ab28"
+  },
+  {
+    "repo": "CrowAleksito/quorum-zero",
+    "commit": "005608b56d3f5a8335c8ec153b716002321eeadd"
+  },
+  {
+    "repo": "Dami904/conclave",
+    "commit": "bd46e67bd329757d4436a082b7edbc59222763f8"
+  },
+  {
+    "repo": "Flamki/setu-stellar-zk",
+    "commit": "beaceb46fcd42e057defaf4e4f5e1becf2113acf"
+  },
+  {
+    "repo": "GTU-Blockchain/evenhand",
+    "commit": "be496ffcbf8d209f44852db01abf86800bf10da5"
+  },
+  {
+    "repo": "Shanks-btc/Hushfold",
+    "commit": "cf1f4549ec39f896136d22f07f9976a7009c98dd"
+  },
+  {
+    "repo": "ZK-VOTE/ZK-VOTE",
+    "commit": "9183fba6e89ce13538813ae645e917a702584e2f"
+  },
+  {
+    "repo": "ZKELLA-org/zkella",
+    "commit": "4e7abc5d498c84be7889cced663d32bc5bc877f3"
+  },
+  {
+    "repo": "faroukobayanju/detent",
+    "commit": "45a2b1a479bb8196a14529ece72944653bfc0d7e"
+  },
+  {
+    "repo": "vwfest/agentvault",
+    "commit": "f4a093668e0d6c6923d6f9c16e9993139525f0fd"
+  },
+  {
+    "repo": "zerowage-protocol/ZeroWage",
+    "commit": "ea1620162b961f7ffe12e176c3660e56ac536258"
+  },
+  {
+    "repo": "zlx2/veil-30",
+    "commit": "393deafd66ee49ef7bc864af750c5fc76258e035"
+  }
+]
