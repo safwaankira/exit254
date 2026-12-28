@@ -9,9 +9,9 @@ const [mainnet, apps, testnet] = await Promise.all(['mainnet', 'apps', 'testnet'
 const START = { h: $('#headline').textContent, p: $('#lead').textContent };
 const SAYS = {
   exposed: ['This contract trusts BN254', 'It checks BN254 proofs itself. If someone learns to forge one, this check stops meaning anything.'],
-  indirect: ['It leans on a BN254 contract', 'Its own code is clear, but it stores the address of a contract that checks BN254 proofs.'],
+  indirect: ['It leans on a BN254 contract', ''],
   uses: ['BN254 is in here, without proofs', 'It does BN254 arithmetic but checks no proofs with it. Look at what the numbers protect.'],
-  clear: ['You are out', 'No BN254 call in its code, or in any contract it stores.'],
+  clear: ['You are out', ''],
   unknown: ['We could not tell', ''],
 };
 let turn = 0;
@@ -28,7 +28,7 @@ async function check(id, net) {
     if (mine !== turn) return;
     const [h, p] = SAYS[r.verdict];
     $('#headline').textContent = h;
-    $('#lead').textContent = r.verdict === 'unknown' ? r.reason : p;
+    $('#lead').textContent = p || r.reason;
     document.body.classList.toggle('dark', r.verdict === 'exposed' || r.verdict === 'indirect');
     if (r.via) res.append(el('p', { textContent: `Through ${r.via.join(', ')}` }));
     if (r.bn254?.length) res.append(el('p', {}, `It calls ${r.bn254.join(', ')}.`));
@@ -63,7 +63,7 @@ function drawWall() {
     for (let i = 0; i < total; i++) if (hit.has(i) === pass) g.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell - 1, cell - 1);
   }
 }
-new ResizeObserver(drawWall).observe(wall.parentElement);
+new ResizeObserver(() => requestAnimationFrame(drawWall)).observe(wall.parentElement);
 const P = mainnet.programs;
 $('#wallcap').textContent = `${num(P.exposed)} of ${num(P.total)} programs, ${P.exposedLive} of them still live. Read from Stellar's public history archive at ledger ${num(mainnet.ledger)}, 28 December 2026.`;
 
@@ -78,7 +78,8 @@ const gh = (a, f, line) => `https://github.com/${a.repo}/blob/${a.commit}/${f}${
 const link = (href, textContent) => el('a', { href, textContent });
 const all = apps.flatMap((a) => a.circuits.map((c) => ({ a, c })));
 const count = (v) => all.filter(({ c }) => c.verdict === v).length, proven = all.filter(({ c }) => c.proof);
-$('#appsLead').textContent = `Of ${all.length} circuits, ${count('moved')} moved, ${count('stop')} were stopped for a reason we can point to, and ${count('already-moved')} were already off BN254.${count('broken-before') ? ` ${count('broken-before')} would not compile as published.` : ''} For ${proven.length} we also made a real proof on the new curve and had Stellar testnet accept it.`;
+const apart = new Set(proven.map(({ a }) => a.repo)).size;
+$('#appsLead').textContent = `Of ${all.length} circuits, ${count('moved')} moved, ${count('stop')} stopped at a line we can point to, and ${count('already-moved')} were already off BN254. The other ${count('broken-before')}, all in one app, did not compile here. For ${proven.length} circuits from ${apart} apps we made a real proof on the new curve and Stellar testnet accepted it.`;
 const ORDER = { moved: 0, stop: 1, 'already-moved': 2, 'broken-before': 3 };
 const LABEL = { moved: ['Moved', 'ok'], stop: ['Stopped', 'no'], 'already-moved': ['Already out', 'ok'], 'broken-before': ['Not tested', ''] };
 const groups = [];
@@ -98,7 +99,7 @@ $('#apps tbody').append(...groups.map(({ a, c, n }) => {
     const s = c.stops[0];
     saw.append(`${s.what} at `, link(gh(a, s.file, s.line), `${s.file.split('/').pop()} line ${s.line}`));
   } else if (c.verdict === 'already-moved') saw.append('Already uses constants made for a 255-bit field.');
-  else saw.append('Does not compile as published, so there is nothing to compare.');
+  else saw.append('Did not compile here before the move, so there is nothing to compare.');
   const [t, cls] = LABEL[c.verdict];
   return el('tr', {},
     el('td', {}, link(`https://github.com/${a.repo}`, a.repo.split('/')[1]), el('small', { textContent: n > 1 ? `${n} circuits` : c.circuit.split('/').pop() })),

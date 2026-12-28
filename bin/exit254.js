@@ -81,6 +81,7 @@ async function check() {
       if (!r.circuits.length) console.log('  No Circom circuits found.');
       for (const c of r.circuits) console.log(row(c));
       printFindings(all, 'stop', 'Fix these by hand first', red);
+      printFindings(all, 'look', 'Check these yourself', amber);
       printFindings(all, 'swap', 'Exit254 changes these for you', green);
       printFindings(r.code, 'todo', 'Code around the circuit', amber);
       if (!r.circuits.length && !r.code.length) console.log(`  ${green('Nothing here is tied to BN254.')}`);
@@ -106,9 +107,14 @@ async function moveCmd() {
     },
   });
   printFindings(r.circuits.flatMap((c) => c.findings), 'stop', 'Not moved. Fix these by hand first', red);
+  printFindings(r.circuits.flatMap((c) => c.findings), 'look', 'Check these yourself', amber);
   if (r.contracts.length) {
     console.log(`\n  ${green('Contract files rewritten')}`);
-    for (const c of r.contracts) console.log(`    ${c.file}  ${dim(`${c.lines} lines`)}`);
+    for (const c of r.contracts) {
+      console.log(`    ${c.file}  ${dim(`${c.lines} lines`)}`);
+      for (const l of c.left.slice(0, 5)) console.log(`      ${amber('look')} line ${l.line} ${l.why}`);
+      if (c.left.length > 5) console.log(dim(`      and ${c.left.length - 5} more`));
+    }
   }
   if (name) {
     const c = r.circuits.find((x) => x.name === name || x.main === name);

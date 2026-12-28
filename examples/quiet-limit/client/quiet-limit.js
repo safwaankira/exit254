@@ -19,7 +19,7 @@ export function payeeField(address) {
   return BigInt('0x' + h.toString('hex'));
 }
 
-export function inputs(hash, { payee, limit, salt, amount, paymentId }) {
+export function inputs(hash, { payee, limit, salt, amount, spent = 0 }) {
   const p = payeeField(payee);
-  return { commitment: hash([p, BigInt(limit), BigInt(salt)]), payee: p, amount, paymentId, limit, salt };
+  return { commitment: hash([p, BigInt(limit), BigInt(salt)]), payee: p, amount, spent, limit, salt };
 }

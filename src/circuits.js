@@ -3,36 +3,48 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PKG } from './poseidon.js';
-import { resolveInclude, walk } from './lint.js';
+import { PKG } from './npm.js';
+import { isLibraryCopy, resolveInclude, walk } from './lint.js';
 
 const CACHE = path.join(import.meta.dirname, '..', '.exit254');
 const SHIM = path.join(import.meta.dirname, '..', 'lib', 'circuits', 'poseidon.circom');
 export const SNARK = { bn128: 'bn128', bls12381: 'bls12-381' };
+
+/** The BLS12-381 Poseidon: our drop-in plus the published constants. */
+function writePoseidon(dir) {
+  const src = path.join(PKG('poseidon-bls12381-circom'), 'circuits');
+  for (const f of ['poseidon255.circom', 'poseidon255_constants.circom']) fs.copyFileSync(path.join(src, f), path.join(dir, f));
+  fs.copyFileSync(path.join(src, '..', 'LICENSE'), path.join(dir, 'LICENSE-poseidon-bls12381-circom'));
+  fs.copyFileSync(SHIM, path.join(dir, 'poseidon.circom'));
+}
 
 /** A circomlib folder: the original, or one whose Poseidon carries BLS12-381 constants. */
 export function library(curve) {
   const dir = path.join(CACHE, 'lib', curve), dst = path.join(dir, 'circomlib', 'circuits');
   if (!fs.existsSync(path.join(dst, '.done'))) {
     fs.cpSync(path.join(PKG('circomlib'), 'circuits'), dst, { recursive: true });
-    if (curve === 'bls12381') {
-      const src = path.join(PKG('poseidon-bls12381-circom'), 'circuits');
-      for (const f of ['poseidon255.circom', 'poseidon255_constants.circom']) fs.copyFileSync(path.join(src, f), path.join(dst, f));
-      fs.copyFileSync(SHIM, path.join(dst, 'poseidon.circom'));
-    }
+    if (curve === 'bls12381') writePoseidon(dst);
     fs.writeFileSync(path.join(dst, '.done'), '');
   }
   return dir;
 }
 
-/** Copy every circuit, pointing library includes at whichever library the compiler is given. */
-export function copyCircuits(root, out) {
+/**
+ * Copy every circuit, pointing library includes at the compiler's library folder.
+ * With `moved`, Poseidon comes from a copy inside the project, so the result stands on its own.
+ */
+export function copyCircuits(root, out, { moved = false } = {}) {
+  const own = path.join(out, 'exit254-lib');
+  if (moved) { fs.mkdirSync(own, { recursive: true }); writePoseidon(own); }
   for (const f of walk(root, ['.circom'])) {
-    const s = fs.readFileSync(f, 'utf8').replace(/include\s+"([^"]+)"/g, (all, inc) => {
-      const r = resolveInclude(inc, f, root);
-      return r.lib ? `include "circomlib/circuits/${r.lib}"` : all;
-    });
+    if (isLibraryCopy(f)) continue;
     const to = path.join(out, path.relative(root, f));
+    const s = fs.readFileSync(f, 'utf8').replace(/include\s+"([^"]+)"/g, (all, inc) => {
+      const r = resolveInclude(inc, f);
+      if (!r.lib) return all;
+      if (moved && r.lib === 'poseidon.circom') return `include "${path.relative(path.dirname(to), path.join(own, 'poseidon.circom')).replaceAll(path.sep, '/')}"`;
+      return `include "circomlib/circuits/${r.lib}"`;
+    });
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, s);
   }

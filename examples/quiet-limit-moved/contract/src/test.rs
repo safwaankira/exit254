@@ -31,11 +31,11 @@ fn vk(env: &Env) -> VerifyingKey {
     }
 }
 
-fn proof(env: &Env) -> Proof {
+fn proof(env: &Env, p: &d::P) -> Proof {
     Proof {
-        a: BytesN::from_array(env, &d::A),
-        b: BytesN::from_array(env, &d::B),
-        c: BytesN::from_array(env, &d::C),
+        a: BytesN::from_array(env, &p.a),
+        b: BytesN::from_array(env, &p.b),
+        c: BytesN::from_array(env, &p.c),
     }
 }
 
@@ -54,42 +54,50 @@ fn world() -> World {
 }
 
 #[test]
-fn pays_when_the_proof_is_good() {
+fn pays_twice_and_keeps_a_running_total() {
     let w = world();
-    w.app.pay(&u(&w.env, &d::COMMITMENT), &w.payee, &d::AMOUNT, &d::PAYMENT_ID, &proof(&w.env));
-    assert_eq!(w.token.balance(&w.payee), d::AMOUNT);
+    let c = u(&w.env, &d::COMMITMENT);
+    w.app.pay(&c, &w.payee, &d::FIRST, &proof(&w.env, &d::PROOF_FIRST));
+    w.app.pay(&c, &w.payee, &d::SECOND, &proof(&w.env, &d::PROOF_SECOND));
+    assert_eq!(w.token.balance(&w.payee), d::FIRST + d::SECOND);
+    assert_eq!(w.app.spent(&c), d::LIMIT as i128, "the two payments use the limit up exactly");
 }
 
 #[test]
-fn the_same_payment_cannot_run_twice() {
+fn a_proof_works_once_and_only_in_order() {
     let w = world();
     let c = u(&w.env, &d::COMMITMENT);
-    w.app.pay(&c, &w.payee, &d::AMOUNT, &d::PAYMENT_ID, &proof(&w.env));
-    let again = w.app.try_pay(&c, &w.payee, &d::AMOUNT, &d::PAYMENT_ID, &proof(&w.env));
-    assert_eq!(again, Err(Ok(Error::AlreadyPaid)));
-    assert_eq!(w.token.balance(&w.payee), d::AMOUNT);
-}
-
-#[test]
-fn a_proof_cannot_be_reused_for_more_money_another_id_or_another_payee() {
-    let w = world();
-    let c = u(&w.env, &d::COMMITMENT);
-    let p = proof(&w.env);
     let bad = Err(Ok(Error::BadProof));
-    assert_eq!(w.app.try_pay(&c, &w.payee, &(d::AMOUNT + 1), &d::PAYMENT_ID, &p), bad);
-    assert_eq!(w.app.try_pay(&c, &w.payee, &d::AMOUNT, &(d::PAYMENT_ID + 1), &p), bad);
+    assert_eq!(w.app.try_pay(&c, &w.payee, &d::SECOND, &proof(&w.env, &d::PROOF_SECOND)), bad);
+    w.app.pay(&c, &w.payee, &d::FIRST, &proof(&w.env, &d::PROOF_FIRST));
+    assert_eq!(w.app.try_pay(&c, &w.payee, &d::FIRST, &proof(&w.env, &d::PROOF_FIRST)), bad);
+    assert_eq!(w.token.balance(&w.payee), d::FIRST);
+}
+
+#[test]
+fn a_proof_cannot_be_reused_for_more_money_or_another_payee() {
+    let w = world();
+    let c = u(&w.env, &d::COMMITMENT);
+    let p = proof(&w.env, &d::PROOF_FIRST);
+    let bad = Err(Ok(Error::BadProof));
+    assert_eq!(w.app.try_pay(&c, &w.payee, &(d::FIRST + 1), &p), bad);
     let thief = Address::generate(&w.env);
-    assert_eq!(w.app.try_pay(&c, &thief, &d::AMOUNT, &d::PAYMENT_ID, &p), bad);
+    assert_eq!(w.app.try_pay(&c, &thief, &d::FIRST, &p), bad);
     assert_eq!(w.token.balance(&thief), 0);
 }
 
 #[test]
-fn a_revoked_limit_stops_paying() {
+fn revoking_stops_payments_and_allowing_again_does_not_reset_the_total() {
     let w = world();
     let c = u(&w.env, &d::COMMITMENT);
+    w.app.pay(&c, &w.payee, &d::FIRST, &proof(&w.env, &d::PROOF_FIRST));
     w.app.revoke(&c);
-    let r = w.app.try_pay(&c, &w.payee, &d::AMOUNT, &d::PAYMENT_ID, &proof(&w.env));
-    assert_eq!(r, Err(Ok(Error::UnknownLimit)));
+    let second = proof(&w.env, &d::PROOF_SECOND);
+    assert_eq!(w.app.try_pay(&c, &w.payee, &d::SECOND, &second), Err(Ok(Error::UnknownLimit)));
+    w.app.allow(&c);
+    assert_eq!(w.app.spent(&c), d::FIRST);
+    let first = proof(&w.env, &d::PROOF_FIRST);
+    assert_eq!(w.app.try_pay(&c, &w.payee, &d::FIRST, &first), Err(Ok(Error::BadProof)));
 }
 
 #[test]
@@ -97,7 +105,7 @@ fn zero_and_negative_amounts_are_refused() {
     let w = world();
     let c = u(&w.env, &d::COMMITMENT);
     for amount in [0, -5] {
-        let r = w.app.try_pay(&c, &w.payee, &amount, &d::PAYMENT_ID, &proof(&w.env));
+        let r = w.app.try_pay(&c, &w.payee, &amount, &proof(&w.env, &d::PROOF_FIRST));
         assert_eq!(r, Err(Ok(Error::BadAmount)));
     }
 }

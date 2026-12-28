@@ -10,17 +10,22 @@ export function move(root, out, { onCircuit = () => {} } = {}) {
   out = path.resolve(out);
   if (out === root || root.startsWith(out + path.sep)) throw new Error('Pick an output folder that is not the project itself.');
   const report = lintRepo(root);
-  copyCircuits(root, path.join(out, 'project'));
+  copyCircuits(root, path.join(out, 'build', 'original'));
+  copyCircuits(root, path.join(out, 'project'), { moved: true });
   for (const c of report.circuits) {
     const name = path.basename(c.main, '.circom');
-    const file = path.join(out, 'project', c.main), dir = path.join(out, 'build', c.main.replace(/\.circom$/, ''));
+    const dir = path.join(out, 'build', c.main.replace(/\.circom$/, ''));
     c.name = name;
     c.dir = dir;
     if (c.verdict === 'movable') {
-      c.before = compile(file, 'bn128', path.join(dir, 'before'));
-      c.after = compile(file, 'bls12381', path.join(dir, 'after'));
+      c.before = compile(path.join(out, 'build', 'original', c.main), 'bn128', path.join(dir, 'before'));
+      c.after = compile(path.join(out, 'project', c.main), 'bls12381', path.join(dir, 'after'));
       if (!c.after.ok) c.verdict = c.before.ok ? 'failed' : 'broken-before';
-      else c.verdict = 'moved';
+      else if (c.before.ok && c.findings.some((f) => f.level === 'swap') && c.before.constraints === c.after.constraints) {
+        // The two Poseidon sets never compile to the same size, so equal means the old one is still in there.
+        c.verdict = 'failed';
+        c.after.error = 'The circuit did not change size, so the old hash may still be inside.';
+      } else c.verdict = 'moved';
     }
     onCircuit(c);
   }

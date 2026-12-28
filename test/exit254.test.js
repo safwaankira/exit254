@@ -6,9 +6,10 @@ import { test } from 'node:test';
 import { compile, snarkjs } from '../src/circuits.js';
 import { lintRepo, R_BLS, R_BN254 } from '../src/lint.js';
 import { move } from '../src/move.js';
-import { PKG, poseidon } from '../src/poseidon.js';
+import { PKG } from '../src/npm.js';
+import { poseidon } from '../src/poseidon.js';
 import { decodeContractId, encodeContractId } from '../src/rpc.js';
-import { moveRust } from '../src/rust.js';
+import { leftovers, moveRust } from '../src/rust.js';
 import { classify } from '../src/wasm.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -112,10 +113,82 @@ test('linter: plain Poseidon is movable, a missing include is not', () => {
   assert.equal(gone.circuits[0].verdict, 'stop');
 });
 
+const lint1 = (src, more = {}) => lintRepo(project({ 'm.circom': P + src, ...more })).circuits[0];
+const T = (body, inc = 'bitify') => `include "circomlib/circuits/${inc}.circom";\ntemplate T() { signal input a; ${body} }\ncomponent main = T();`;
+
+test('linter: other curve-bound code that compiles quietly', () => {
+  assert.equal(lint1(T('component h = Poseidon(1);', 'poseidon_old')).verdict, 'stop');
+  assert.equal(lint1(T('component s = Sign();', 'sign')).verdict, 'stop');
+  assert.equal(lint1(T('component v = SMTVerifier(10);', 'smt/smtverifier')).verdict, 'stop');
+  assert.equal(lint1(T('component n = NewThing();', 'something_new')).verdict, 'stop', 'an unknown template is refused, not guessed');
+  assert.equal(lint1(T('var d = 168696;')).verdict, 'stop', 'BabyJubjub written out by hand');
+  assert.equal(lint1('include "circomlib/circuits/bitify.circom";\ntemplate W(n) { signal input a; component b = Num2Bits(n); b.in <== a; }\ncomponent main = W(254);').verdict, 'stop', 'width passed in');
+  assert.equal(lint1(T('// paths like lib/* are ignored\n component b = Num2Bits_strict(); b.in <== a; /* x */')).verdict, 'stop', 'a comment must not hide code');
+});
+
+test('linter: a risky template that nobody uses does not stop a circuit', () => {
+  const lib = `${P}include "circomlib/circuits/eddsa.circom";\ninclude "circomlib/circuits/bitify.circom";\ntemplate Unused() { signal input a; component b = Num2Bits_strict(); b.in <== a; }\ntemplate Used() { signal input a; }`;
+  const at = (name) => lintRepo(project({ 'lib.circom': lib, 'm.circom': `${P}include "./lib.circom";\ncomponent main = ${name}();` })).circuits[0].verdict;
+  assert.equal(at('Used'), 'movable');
+  assert.equal(at('Unused'), 'stop');
+});
+
+test('linter: a BLS-sized constant does not excuse BabyJubjub, and a lone hash asks for a look', () => {
+  assert.equal(lint1(T(`var m = ${2n ** 254n - 1n}; component b = BabyAdd();`, 'babyjub')).verdict, 'stop');
+  const c = lint1(T(`var root = ${R_BN254 - 99n};`));
+  assert.equal(c.verdict, 'movable');
+  assert.equal(c.findings[0].level, 'look');
+});
+
+test("move: a project's own copy of circomlib does not smuggle the old hash through", () => {
+  const files = Object.fromEntries(['poseidon', 'poseidon_constants'].map((f) => [`circomlib/circuits/${f}.circom`, fs.readFileSync(path.join(PKG('circomlib'), 'circuits', `${f}.circom`), 'utf8')]));
+  const d = project({ 'm.circom': `${P}include "circomlib/circuits/poseidon.circom";\ncomponent main = Poseidon(2);`, ...files });
+  const c = move(d, path.join(tmp(), 'out')).circuits[0];
+  assert.equal(c.verdict, 'moved', c.after?.error);
+  assert.notEqual(c.before.constraints, c.after.constraints);
+  const i = path.join(c.dir, 'i.json'), w = path.join(c.dir, 'w');
+  fs.writeFileSync(i, '{"inputs":["1","2"]}');
+  snarkjs('wtns', 'calculate', c.after.wasm, i, w);
+  snarkjs('wtns', 'export', 'json', w, `${w}.json`);
+  assert.equal(BigInt(JSON.parse(fs.readFileSync(`${w}.json`))[1]), poseidon([1, 2]));
+});
+
+test('Rust move: signatures keep their size, and the field size changes in any spelling', () => {
+  const src = 'use crypto::bn254::Bn254Fr;\nfn f(sig: BytesN<64>, a: BytesN<64>) -> [u8; 64] { [0u8; 64] }\nconst R: [u64; 4] = [0x30644e72e131a029, 0xb85045b68181585d, 0x2833e84879b97091, 0x43e1f593f0000001];';
+  const out = moveRust(src);
+  assert.match(out, /0x73eda753299d7d48, 0x3339d80809a1d805, 0x53bda402fffe5bfe, 0xffffffff00000001/);
+  assert.match(moveRust('// bn254\nlet s: BytesN<64> = signature;'), /BytesN<64>/);
+  assert.match(moveRust('// bn254\nlet a = [0u8; 64];'), /\[0u8; 96\]/);
+  assert.deepEqual(leftovers(src, out), [{ line: 2, why: 'kept a 64 or 128 byte size, looks like a signature or key' }]);
+  assert.equal(leftovers(src, 'let x = Bn254Thing;')[0].why, 'still says BN254');
+});
+
+test('live check: follows links past the first, and never says clear about something it could not read', async (t) => {
+  const { fakeRpc } = await import('./fake-rpc.js');
+  const exposed = fs.readFileSync(path.join(ROOT, 'wasm/quiet_limit_bn254.wasm')), clear = fs.readFileSync(path.join(ROOT, 'wasm/exit254_verifier.wasm'));
+  const id = (n) => encodeContractId(new Uint8Array(32).fill(n));
+  const { checkContract } = await import('../src/rpc.js');
+  t.mock.method(globalThis, 'fetch', fakeRpc({ [id(1)]: [clear, [id(2)]], [id(2)]: [clear, [id(3)]], [id(3)]: [exposed, []], [id(4)]: [clear, [id(5)]], [id(6)]: [clear, []] }));
+  assert.equal((await checkContract(id(3))).verdict, 'exposed');
+  const two = await checkContract(id(1));
+  assert.deepEqual([two.verdict, two.steps, two.via], ['indirect', 2, [id(3)]]);
+  assert.equal((await checkContract(id(1), 'mainnet', { depth: 1 })).verdict, 'unknown', 'stopped early');
+  assert.equal((await checkContract(id(4))).verdict, 'unknown', 'a linked contract is missing');
+  assert.equal((await checkContract(id(6))).verdict, 'clear');
+});
+
 test('Rust move: types, sizes and the field size change; unrelated files do not', () => {
   const out = moveRust('use soroban_sdk::crypto::bn254::Bn254Fr; type A = BytesN<64>; type B = BytesN<128>; let c = env.crypto().bn254();');
   assert.equal(out, 'use soroban_sdk::crypto::bls12_381::Bls12381Fr; type A = BytesN<96>; type B = BytesN<192>; let c = env.crypto().bls12_381();');
   assert.equal(moveRust('struct Sig(BytesN<64>);'), 'struct Sig(BytesN<64>);');
+});
+
+test('a moved project stands on its own: its check comes back clean', () => {
+  const r = move(path.join(ROOT, 'examples/quiet-limit'), path.join(tmp(), 'out'));
+  for (const d of [path.join(r.out, 'project'), path.join(ROOT, 'examples/quiet-limit-moved')]) {
+    const c = lintRepo(d);
+    assert.deepEqual([c.circuits.map((x) => x.verdict), c.code], [['already-moved'], []], d);
+  }
 });
 
 test('move works on a project outside this folder, with circuits split over several files', () => {

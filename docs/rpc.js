@@ -3,8 +3,8 @@
 import { classify } from './wasm.js';
 
 export const RPC = {
-  mainnet: 'https://mainnet.sorobanrpc.com',
-  testnet: 'https://soroban-testnet.stellar.org',
+  mainnet: ['https://mainnet.sorobanrpc.com', 'https://rpc.lightsail.network'],
+  testnet: ['https://soroban-testnet.stellar.org'],
 };
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -56,20 +56,28 @@ const codeKey = (hash) => b64([...u32(7), ...hash]);
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function entries(url, keys) {
+// Tries each node in turn, giving a slow one 6 seconds, then waits and goes round again.
+async function entries(urls, keys) {
   if (!keys.length) return new Map();
-  for (let attempt = 0; ; attempt++) {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLedgerEntries', params: { keys } }),
-    });
-    if (r.status === 429 && attempt < 4) { await wait(1000 * 2 ** attempt); continue; }
-    if (!r.ok) throw new Error(`The Stellar RPC node answered ${r.status}. Try again in a minute.`);
-    const j = await r.json();
-    if (j.error) throw new Error(`RPC: ${j.error.message}`);
-    return new Map((j.result.entries ?? []).map((e) => [e.key, unb64(e.xdr)]));
+  let last;
+  for (let round = 0; round < 3; round++) {
+    if (round) await wait(1500 * round);
+    for (const url of urls) {
+      try {
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLedgerEntries', params: { keys } }),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!r.ok) throw new Error(`answered ${r.status}`);
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message);
+        return new Map((j.result.entries ?? []).map((e) => [e.key, unb64(e.xdr)]));
+      } catch (e) { last = e; }
+    }
   }
+  throw new Error(`Could not reach the Stellar network (${last.message}). Try again in a minute.`);
 }
 
 /** Contract addresses written inside an instance's own storage. */
@@ -108,24 +116,43 @@ async function load(url, ids) {
   return out;
 }
 
-export async function checkContract(id, network = 'mainnet', { maxLinked = 12 } = {}) {
+/**
+ * Follows stored contract addresses up to `depth` steps and `budget` contracts.
+ * "clear" is only said when every contract on the way was read.
+ */
+export async function checkContract(id, network = 'mainnet', { depth = 3, budget = 60 } = {}) {
   const url = RPC[network];
   if (!url) throw new Error(`Unknown network "${network}". Use mainnet or testnet.`);
+  const base = { id, network };
   const c = (await load(url, [id])).get(id);
-  if (c.status === 'token') return { id, network, verdict: 'clear', reason: 'Built-in Stellar asset contract, no custom code.' };
+  if (c.status === 'token') return { ...base, verdict: 'clear', reason: 'Built-in Stellar asset contract, no custom code.' };
   if (c.status !== 'ok') {
-    return { id, network, verdict: 'unknown', reason: { missing: `No live contract with this ID on ${network}.`, 'no-code': 'The contract exists but its code is archived.', unsupported: 'This contract uses an executable type Exit254 cannot read yet.' }[c.status] };
+    return { ...base, verdict: 'unknown', reason: { missing: `No live contract with this ID on ${network}.`, 'no-code': 'The contract exists but its code is archived.', unsupported: 'This contract uses an executable type Exit254 cannot read yet.' }[c.status] };
   }
   const own = classify(c.wasm);
-  if (own.verdict === 'exposed') return { id, network, ...own, reason: 'It checks BN254 proofs itself.' };
-  const via = [];
-  let unread = Math.max(0, c.linked.length - maxLinked);
-  for (const [other, o] of await load(url, c.linked.slice(0, maxLinked))) {
-    if (o.status === 'ok') { if (classify(o.wasm).verdict === 'exposed') via.push(other); }
-    else if (o.status !== 'token') unread++;
+  if (own.verdict === 'exposed') return { ...base, ...own, reason: 'It checks BN254 proofs itself.' };
+
+  const seen = new Set([id]);
+  let next = c.linked, read = 0, unread = 0;
+  for (let step = 1; step <= depth && next.length; step++) {
+    const fresh = [...new Set(next)].filter((x) => !seen.has(x)), now = fresh.slice(0, budget - read);
+    unread += fresh.length - now.length;
+    now.forEach((x) => seen.add(x));
+    next = [];
+    const via = [];
+    for (const [other, o] of await load(url, now)) {
+      read++;
+      if (o.status === 'token') continue;
+      if (o.status !== 'ok') { unread++; continue; }
+      if (classify(o.wasm).verdict === 'exposed') via.push(other);
+      next.push(...o.linked);
+    }
+    if (via.length) {
+      return { ...base, ...own, verdict: 'indirect', via, steps: step, reason: step === 1 ? 'It stores the address of a contract that checks BN254 proofs.' : `A contract ${step} steps away checks BN254 proofs.` };
+    }
   }
-  if (via.length) return { id, network, ...own, verdict: 'indirect', via, reason: 'It stores the address of a contract that checks BN254 proofs.' };
-  if (own.verdict === 'uses') return { id, network, ...own, reason: 'It does BN254 arithmetic but checks no proofs with it.' };
-  if (unread) return { id, network, ...own, verdict: 'unknown', reason: `Its own code is clear, but ${unread} linked contract(s) could not be read.` };
-  return { id, network, ...own, reason: 'No BN254 call in its code or in the contracts it stores.' };
+  unread += [...new Set(next)].filter((x) => !seen.has(x)).length;
+  if (own.verdict === 'uses') return { ...base, ...own, reason: 'It does BN254 arithmetic but checks no proofs with it.' };
+  if (unread) return { ...base, ...own, verdict: 'unknown', reason: `Its own code is clear, but ${unread} contract${unread > 1 ? 's' : ''} it links to could not be read.` };
+  return { ...base, ...own, linked: read, reason: `No BN254 call in its code${read ? ` or in the ${read} contract${read > 1 ? 's' : ''} it links to` : ''}. Addresses kept outside its main storage are not seen.` };
 }

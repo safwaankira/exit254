@@ -11,8 +11,8 @@
     "rule": "You withdraw exactly what you deposited",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CCECCJRBFGBHQ4X63AQTEOYQWDMBTU4FTCYWQJCTQYQZBPXB5QRKFG62",
-    "tx": "2ac4e9993abd9689d246b7257655ed1f56d002ac47e57946c6a314453bc2026f"
+    "verifier": "CBKTHHZLAQVAZPY4OFKLN2JS5KX562VBHCYUHG3YRMUMBMPJB6VES4MS",
+    "tx": "86207a722b466893b2a6dd05841e3bd715a01d385449ad20239efea8afde871c"
    }
   ],
   "code": [
@@ -54,8 +54,8 @@
     "rule": "Only members vote, once, for a real option",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CBINAX24RAEUFBW7OJWJPYILF3EOSZ3VNGLEZZCR7VTEAXUJG6PPFJYJ",
-    "tx": "e77884109af531562877d4f18d7ba8a4420c17c20d7f7abb797aff036404616c"
+    "verifier": "CASXTZSNBNEML3YBPOR4YMKSDEABWZ4QXJ2CJLXCA4Y73AHB4Y7W7AAC",
+    "tx": "3c6a3f4c522db941a2e6c681ad8771dd6e68224b459a80c3ac39e108a488f100"
    }
   ],
   "code": [
@@ -137,13 +137,23 @@
     "stops": [
      {
       "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
-      "line": 6,
-      "what": "escalarmulany.circom"
+      "line": 43,
+      "what": "EscalarMulAny"
      },
      {
       "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
-      "line": 7,
-      "what": "babyjub.circom"
+      "line": 50,
+      "what": "EscalarMulAny"
+     },
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 57,
+      "what": "BabyAdd"
+     },
+     {
+      "file": "circuits/vendor/spp/merkleProof.circom",
+      "line": 21,
+      "what": "Num2Bits(levels)"
      },
      {
       "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
@@ -158,7 +168,12 @@
      {
       "file": "circuits/vendor/spp/poseidon2/poseidon2_const.circom",
       "line": 9,
-      "what": "249 vendored field constants"
+      "what": "244 vendored field constants"
+     },
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 32,
+      "what": "2 vendored field constants"
      }
     ]
    },
@@ -169,7 +184,7 @@
      {
       "file": "circuits/vendor/spp/poseidon2/poseidon2_const.circom",
       "line": 9,
-      "what": "249 vendored field constants"
+      "what": "244 vendored field constants"
      }
     ]
    }
@@ -288,8 +303,8 @@
     "rule": "A household spends only its own coupons",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CAWAHAUYNOMU5HG36R3XOXZZXNDWPVZZXMFYJSPJJ6YG3S7DOB3OACUN",
-    "tx": "56e157177a5673845c1bd509bbb079d2249f848773792ab163ed8a163b77ae5e"
+    "verifier": "CC4X7VWKU4JS35IJKPRVU3EYJJBDHGUV6K5XMC3JJSANGAYPXCSSSXOQ",
+    "tx": "0567c566b6b70dae0cc990218118d3c22a5eb0fd2724d3e6c7b5fac42f27436c"
    }
   ],
   "code": [
@@ -324,6 +339,12 @@
     "what": "BN254 modulus"
    },
    {
+    "file": "contracts/consortium/tests/redeem.rs",
+    "line": 222,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
     "file": "contracts/verifier/src/lib.rs",
     "line": 5,
     "lines": 12,
@@ -334,6 +355,12 @@
     "line": 14,
     "lines": 12,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/verifier/tests/modulo.rs",
+    "line": 13,
+    "lines": 2,
+    "what": "BN254 modulus"
    },
    {
     "file": "relayer/src/proof.ts",
@@ -378,7 +405,7 @@
      {
       "file": "circuits/spp/poseidon2/poseidon2_const.circom",
       "line": 9,
-      "what": "249 vendored field constants"
+      "what": "244 vendored field constants"
      }
     ]
    }
@@ -428,115 +455,52 @@
   "circuits": [
    {
     "circuit": "circuits/bridge.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/claim.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/comment.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/comment_v2.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/delegation_register.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/delegation_revoke.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/delegation_vote.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/did_attribute_binding.circom",
@@ -552,35 +516,17 @@
    },
    {
     "circuit": "circuits/exclusion_proof.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/quadratic_vote_main.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/reputation_attestation.circom",
@@ -591,35 +537,17 @@
    },
    {
     "circuit": "circuits/shielded_transfer.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/sybil_weighted_vote.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/tally_universal.circom",
@@ -629,115 +557,52 @@
    },
    {
     "circuit": "circuits/vdf_commit_reveal.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_commit.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_d10.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_d15.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_d20.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_d25.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/vote_encrypted.circom",
@@ -745,46 +610,52 @@
     "stops": [
      {
       "file": "circuits/elgamal.circom",
-      "line": 3,
-      "what": "babyjub.circom"
+      "line": 44,
+      "what": "BabyCheck"
      },
      {
       "file": "circuits/elgamal.circom",
-      "line": 4,
-      "what": "escalarmulfix.circom"
+      "line": 54,
+      "what": "EscalarMulFix"
      },
      {
       "file": "circuits/elgamal.circom",
-      "line": 5,
-      "what": "escalarmulany.circom"
+      "line": 63,
+      "what": "EscalarMulAny"
      },
      {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
+      "file": "circuits/elgamal.circom",
+      "line": 81,
+      "what": "BabyAdd"
      },
      {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
+      "file": "circuits/elgamal.circom",
+      "line": 87,
+      "what": "BabyAdd"
+     },
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 102,
+      "what": "BabyCheck"
+     },
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 106,
+      "what": "BabyCheck"
+     },
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 110,
+      "what": "BabyCheck"
      }
     ]
    },
    {
     "circuit": "circuits/vote_v2.circom",
-    "verdict": "stop",
-    "stops": [
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 14,
-      "what": "Num2Bits(254)"
-     },
-     {
-      "file": "circuits/sha3_256.circom",
-      "line": 15,
-      "what": "Num2Bits(254)"
-     }
-    ]
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[P1014]:  The file circomlib/circuits/keccak.circom to be included has not been found"
    },
    {
     "circuit": "circuits/weighted_vote.circom",
@@ -794,8 +665,8 @@
     "rule": "Vote weight equals the balance held",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CAXYOQFWQGLMJQTVGMT5JM3FCCLZ5EY2DTYCPUOYBUW56PE4KMDWDQWK",
-    "tx": "5257ce28f7d0164bdce61055a027f80cffc0d4565a31b6578dd784c62ca54d3f"
+    "verifier": "CCR4RXI22IXF46YC5X7IYJ2EAH4YT22SM667NWRUTWCS5S47HBLKNKIL",
+    "tx": "5849599ddf7b9514ac232a33fcf778e79d2139f3846b193f70280f99756cfdb4"
    }
   ],
   "code": [
@@ -1298,10 +1169,28 @@
     "what": "BN254 modulus"
    },
    {
+    "file": "contracts/zkvote-prover/src/field.rs",
+    "line": 15,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
     "file": "contracts/zkvote-prover/src/groth16.rs",
     "line": 6,
     "lines": 13,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-prover/tests/coef_check.rs",
+    "line": 17,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/zkvote-prover/tests/fft_tests.rs",
+    "line": 23,
+    "lines": 1,
+    "what": "BN254 modulus"
    },
    {
     "file": "frontend/src/generated/zkv1.ts",
@@ -1467,8 +1356,8 @@
    },
    {
     "file": "packages/sdk/src/prove.ts",
-    "line": 399,
-    "lines": 1,
+    "line": 164,
+    "lines": 2,
     "what": "curve name"
    },
    {
@@ -1598,8 +1487,8 @@
     "rule": "A deposit note holds the amount deposited",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CCNUWQVQ6JCXBRM7PLPLVEVTVWPSEV7OJICDT7VH2RQCUKBIDSYFBANV",
-    "tx": "b9aa43ff78cfb1ac678475db1b2757ad7d7922bf4da123f19215b50369021f73"
+    "verifier": "CA64226FZ2QBWKAOLXRFXHYR6DZCAYJUG7EBUXBXB24635DADHBWQ6LY",
+    "tx": "6f0a69ef256bd345e5d6a1271ff4afeea741ff9d5013cf7c58a6ac6e4cc95b4b"
    },
    {
     "circuit": "circuits/swap/swap_fairness.circom",
@@ -1609,8 +1498,8 @@
     "rule": "A swap pays at least the promised minimum",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CAWZHWWLC3ZBI47I5NOOPAZEHB77IHUTDAITCRNPOLI4H2CPRQEDPAQA",
-    "tx": "80dc371be9df4a728ec4e0c0e09e58408470a0f6468b9f00c831e2893158241b"
+    "verifier": "CBK7DF3CAENZ6N35MN66Q226QCHCHBHAZACK6W4IYFLISZZ4QMUM5BME",
+    "tx": "de9bbb45d8b42123813c7b548faea3cddb6a85ca531ef66a18033119279bdb0f"
    },
    {
     "circuit": "circuits/transfer_2in2out/transfer.circom",
@@ -1645,6 +1534,12 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/swap/src/poseidon.rs",
+    "line": 21,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
     "file": "contracts/token/src/lib.rs",
     "line": 114,
     "lines": 1,
@@ -1655,6 +1550,12 @@
     "line": 675,
     "lines": 1,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/token/src/poseidon.rs",
+    "line": 15,
+    "lines": 1,
+    "what": "BN254 modulus"
    },
    {
     "file": "contracts/verifier/src/lib.rs",
@@ -1772,8 +1673,8 @@
     "rule": "A payout stays under a private cap",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CASZXOSUOSAAEWKME7ZRSRPL74PSPRLETRAXA5V5ZPC6NHHVX7GVODCM",
-    "tx": "d0079b3f405867eb899f3033a96fdfccd3dde741e6ea250f1618380112337af9"
+    "verifier": "CAA75BQCCWUGGX4BORYFCGBE4W4PZOJEE2QKFGGOXRGI5ICTAC2LPWBA",
+    "tx": "51ba57abad9d52e18dfea0b09042a1874ef9556a297eefc24c045c1e373b6489"
    }
   ],
   "code": [
@@ -1839,8 +1740,8 @@
     "rule": "A sealed bid stays within the budget",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CB6GLDRZUIVQLUCJ5J3DMLNDXHYVBRUP6NZPUDV5GSUY5NDIYOWF2W6O",
-    "tx": "b4ba2ba75336248806b9e58caeb71eba8b0a7b8666dc64578c7af1ee075e6637"
+    "verifier": "CAFNEJN5NHFIUMBTJP22LFZEO6XCITQC42O7CWNCB6OS7BM64VH4FL6C",
+    "tx": "96c3d46e14f9f0550bbc01f7ae55f84e04e2de6e7aed546a909d3c0fb3750746"
    }
   ],
   "code": [
@@ -1900,8 +1801,8 @@
     "rule": "Everyone on the payroll gets the minimum",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CCJRCYLSSQ6TWENWZVZIEVCZMED7FUKQRYAQHURWKQ75GTUDEC4ZL4CK",
-    "tx": "46034af90cae7118aac3f61dbbc22b1592af0f4c1950e49ae7191c97f618fc54"
+    "verifier": "CBO3E62XN4E2JT2W5UC6QL5F6LN5U2OPSO6574FWAXQA7EQAOC3NTIEC",
+    "tx": "f0b8d9a65cdcfa080305b56d824590ffa63dc5a75b80a55e93c4fef3439df130"
    },
    {
     "circuit": "circuits/payroll_v2.circom",
@@ -1911,8 +1812,8 @@
     "rule": "Everyone on the payroll gets the minimum",
     "proof": true,
     "refusesBad": true,
-    "verifier": "CCCLYSF55R3LWGIQQYSWFN2YZYUUPOLMMUWUTUVGC72S66HTHNHSZBLO",
-    "tx": "5196d1ed6937e630bc4640e7c194d7ea42cfc4e15d26a5a61bc4451ed13d89ea"
+    "verifier": "CBQCEWW3TQDGT7W5SQ2YI7HRHBPSCTMJ3U2K5WR73RCFUYQ7DRWEAPKZ",
+    "tx": "88aa32c4c490b10950ea9a9c3502ad853294c8bb6ff7365159b8382655964bc0"
    }
   ],
   "code": [

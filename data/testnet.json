@@ -4,21 +4,23 @@
  "apps": [
   {
    "curve": "bn128",
-   "contract": "CCJGWZNRYWCVFDVEUUDQGUUJSKUE547RXS7A747OAY5GAAMQYHZ7HTAT",
-   "deploy": "4507a16a0035f661dfef283ec46731d7a01fc6fb9220b544caaa7bef8badb97f",
-   "allow": "0870dd720d0ed540c1a4be5bee25ce929d182afe398d92804f8bc5476a5f31c3",
-   "pay": "05d8276c855df256367d98081eb8df36e0bd755f7760b616d18325e0fef70e21",
-   "higherAmount": "refused, contract error 2 (BadProof)",
-   "sameAgain": "refused, contract error 3 (AlreadyPaid)"
+   "contract": "CBAGUPV6TYSTHNVK7O4E6XPLIDJ5TDRK5ZPJU6JAYROOBKURGGACPKGG",
+   "deploy": "b00879462e9c13dd9e12786b5f2ec73b9c0ac347f758d635521678c4cd44aac0",
+   "allow": "5f4c8b63c53614194bdaf9a0fded486963598e57521d709d8054f72c81eb63e0",
+   "pay": "cd6d68299115e8f252b6eb0824a86cfb5e5fae59e6ef1042d05cf61673aa8a37",
+   "secondPay": "ad847540c14ffdcb3823c50fb92f4a80abadadf1c53de1037472aa24cf3bf89b",
+   "higherAmount": "refused by the contract, error 2 (BadProof)",
+   "sameProofAgain": "refused by the contract, error 2 (BadProof, the total has moved on)"
   },
   {
    "curve": "bls12381",
-   "contract": "CDCNA2EPAADELD4TEDXFWGAF5GRP3QMAUG5V3PNX2WTJSVLLWD7R2Q3M",
-   "deploy": "0f4ee090be2cf26ecb49948b3b38c983df79655c1fa26ee8163311bf97d5b7ea",
-   "allow": "942e32801b8941006dd9be3fab172a07149efed0951b9ed9a3f8ccd8e4614672",
-   "pay": "46fda78f0c675e66a20c93b5c797575f6f6402fd7e99ad76375fcb42361fa914",
-   "higherAmount": "refused, contract error 2 (BadProof)",
-   "sameAgain": "refused, contract error 3 (AlreadyPaid)"
+   "contract": "CDHW2UKOMU4TLYVOQ7LRG3EUE2AZNGTYDJBAM5AMFORZJ4AXGRPSCBWS",
+   "deploy": "4562731cd1a772a3c26d71e5b3cfa2e504b22eb78f52137fbf84522ac175211e",
+   "allow": "d9be23dad99c0e41a6f907647ded24cb0eb747051f2929f0ff444dcd0e60e23f",
+   "pay": "e4da9aaafa04ddeea35f187f5c7a2e622999edb00389baa4218c64f58a25a248",
+   "secondPay": "d60c76686d8519d5b6baa6717aebaa8b451992a1012023a8a421f57e2d77a27e",
+   "higherAmount": "refused by the contract, error 2 (BadProof)",
+   "sameProofAgain": "refused by the contract, error 2 (BadProof, the total has moved on)"
   }
  ]
 }

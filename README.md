@@ -35,25 +35,27 @@ node bin/exit254.js move  <project folder> --out <new folder>
 
 ## What it found
 
-**Mainnet.** We read every contract program in Stellar's public history archive at ledger 66,236,607: 6,650 programs. 97 check BN254 proofs. 26 live contracts run one, and 39 more store the address of one. The live check over RPC, a separate code path, gave the same answer for all 65. Little money sits behind them today: about 2,770 XLM and 105 USDC, plus a few private tokens.
-Data: [`data/mainnet.json`](data/mainnet.json), [`data/programs.csv`](data/programs.csv). Rebuild: [`census/run.sh`](census/run.sh).
+**Mainnet.** We read every contract program in Stellar's public history archive at ledger 66,236,607: 6,650 programs. 97 check BN254 proofs. 26 live contracts run one, and 39 more store the address of one. Asking a live node gave the same answer for all 65 of 65. Together they hold about 2,882 XLM and 106 USDC, so moving is cheap today.
+Data: [`mainnet.json`](data/mainnet.json), [`programs.csv`](data/programs.csv), [`crosscheck.json`](data/crosscheck.json). Rebuild: [`census/run.sh`](census/run.sh), [`census/crosscheck.mjs`](census/crosscheck.mjs).
 
-**12 public Stellar apps, 47 circuits.** 17 moved, 24 stopped, 5 were already off BN254, 1 would not compile as published. For 10 of the 17 we wrote an honest input and a dishonest one. All 10 honest proofs verified on testnet. All 10 dishonest ones were refused.
+**12 public Stellar apps, 47 circuits.** 17 moved. 5 stopped at curve-bound code. 5 were already off BN254. 20, all in one app, did not compile here, because they include a file the published circomlib does not have or use an undefined name.
+
+For 10 of the 17, from 8 apps, we wrote an honest input and one that breaks the circuit's main rule. Every honest proof verified on testnet. Every rule-breaking input failed before a proof could be made.
 
 | Circuit | Its rule | Proof on BLS12-381 |
 | --- | --- | --- |
-| [MongliPool](https://github.com/ALFA117/MongliPool/tree/84e4b85ae01d33d956331aadfe13678ae183ab28) `withdraw.circom` | You withdraw exactly what you deposited | [verified](https://stellar.expert/explorer/testnet/tx/2ac4e9993abd9689d246b7257655ed1f56d002ac47e57946c6a314453bc2026f) |
-| [quorum-zero](https://github.com/CrowAleksito/quorum-zero/tree/005608b56d3f5a8335c8ec153b716002321eeadd) `quorum_vote.circom` | Only members vote, once, for a real option | [verified](https://stellar.expert/explorer/testnet/tx/e77884109af531562877d4f18d7ba8a4420c17c20d7f7abb797aff036404616c) |
-| [evenhand](https://github.com/GTU-Blockchain/evenhand/tree/be496ffcbf8d209f44852db01abf86800bf10da5) `main.circom` | A household spends only its own coupons | [verified](https://stellar.expert/explorer/testnet/tx/56e157177a5673845c1bd509bbb079d2249f848773792ab163ed8a163b77ae5e) |
-| [ZK-VOTE](https://github.com/ZK-VOTE/ZK-VOTE/tree/9183fba6e89ce13538813ae645e917a702584e2f) `weighted_vote.circom` | Vote weight equals the balance held | [verified](https://stellar.expert/explorer/testnet/tx/5257ce28f7d0164bdce61055a027f80cffc0d4565a31b6578dd784c62ca54d3f) |
-| [zkella](https://github.com/ZKELLA-org/zkella/tree/4e7abc5d498c84be7889cced663d32bc5bc877f3) `shield.circom` | A deposit note holds the amount deposited | [verified](https://stellar.expert/explorer/testnet/tx/b9aa43ff78cfb1ac678475db1b2757ad7d7922bf4da123f19215b50369021f73) |
-| [zkella](https://github.com/ZKELLA-org/zkella/tree/4e7abc5d498c84be7889cced663d32bc5bc877f3) `swap_fairness.circom` | A swap pays at least the promised minimum | [verified](https://stellar.expert/explorer/testnet/tx/80dc371be9df4a728ec4e0c0e09e58408470a0f6468b9f00c831e2893158241b) |
-| [detent](https://github.com/faroukobayanju/detent/tree/45a2b1a479bb8196a14529ece72944653bfc0d7e) `blind_policy.circom` | A payout stays under a private cap | [verified](https://stellar.expert/explorer/testnet/tx/d0079b3f405867eb899f3033a96fdfccd3dde741e6ea250f1618380112337af9) |
-| [agentvault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd) `bid_validity.circom` | A sealed bid stays within the budget | [verified](https://stellar.expert/explorer/testnet/tx/b4ba2ba75336248806b9e58caeb71eba8b0a7b8666dc64578c7af1ee075e6637) |
-| [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/46034af90cae7118aac3f61dbbc22b1592af0f4c1950e49ae7191c97f618fc54) |
-| [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll_v2.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/5196d1ed6937e630bc4640e7c194d7ea42cfc4e15d26a5a61bc4451ed13d89ea) |
+| [MongliPool](https://github.com/ALFA117/MongliPool/tree/84e4b85ae01d33d956331aadfe13678ae183ab28) `withdraw.circom` | You withdraw exactly what you deposited | [verified](https://stellar.expert/explorer/testnet/tx/86207a722b466893b2a6dd05841e3bd715a01d385449ad20239efea8afde871c) |
+| [quorum-zero](https://github.com/CrowAleksito/quorum-zero/tree/005608b56d3f5a8335c8ec153b716002321eeadd) `quorum_vote.circom` | Only members vote, once, for a real option | [verified](https://stellar.expert/explorer/testnet/tx/3c6a3f4c522db941a2e6c681ad8771dd6e68224b459a80c3ac39e108a488f100) |
+| [evenhand](https://github.com/GTU-Blockchain/evenhand/tree/be496ffcbf8d209f44852db01abf86800bf10da5) `main.circom` | A household spends only its own coupons | [verified](https://stellar.expert/explorer/testnet/tx/0567c566b6b70dae0cc990218118d3c22a5eb0fd2724d3e6c7b5fac42f27436c) |
+| [ZK-VOTE](https://github.com/ZK-VOTE/ZK-VOTE/tree/9183fba6e89ce13538813ae645e917a702584e2f) `weighted_vote.circom` | Vote weight equals the balance held | [verified](https://stellar.expert/explorer/testnet/tx/5849599ddf7b9514ac232a33fcf778e79d2139f3846b193f70280f99756cfdb4) |
+| [zkella](https://github.com/ZKELLA-org/zkella/tree/4e7abc5d498c84be7889cced663d32bc5bc877f3) `shield.circom` | A deposit note holds the amount deposited | [verified](https://stellar.expert/explorer/testnet/tx/6f0a69ef256bd345e5d6a1271ff4afeea741ff9d5013cf7c58a6ac6e4cc95b4b) |
+| [zkella](https://github.com/ZKELLA-org/zkella/tree/4e7abc5d498c84be7889cced663d32bc5bc877f3) `swap_fairness.circom` | A swap pays at least the promised minimum | [verified](https://stellar.expert/explorer/testnet/tx/de9bbb45d8b42123813c7b548faea3cddb6a85ca531ef66a18033119279bdb0f) |
+| [detent](https://github.com/faroukobayanju/detent/tree/45a2b1a479bb8196a14529ece72944653bfc0d7e) `blind_policy.circom` | A payout stays under a private cap | [verified](https://stellar.expert/explorer/testnet/tx/51ba57abad9d52e18dfea0b09042a1874ef9556a297eefc24c045c1e373b6489) |
+| [agentvault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd) `bid_validity.circom` | A sealed bid stays within the budget | [verified](https://stellar.expert/explorer/testnet/tx/96c3d46e14f9f0550bbc01f7ae55f84e04e2de6e7aed546a909d3c0fb3750746) |
+| [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/f0b8d9a65cdcfa080305b56d824590ffa63dc5a75b80a55e93c4fef3439df130) |
+| [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll_v2.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/88aa32c4c490b10950ea9a9c3502ad853294c8bb6ff7365159b8382655964bc0) |
 
-Data: [`data/apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, it makes a large test setup). BN254 was the documented way to build on Stellar, so none of this is a flaw in those projects. We compiled their circuits and ran those with our own inputs, and ran nothing else of theirs.
+Data: [`apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, it makes a large test setup). BN254 was the documented way to build on Stellar, so none of this is a flaw in those projects. We compiled their circuits, ran those with our own inputs, and ran nothing else of theirs.
 
 ## Why not just switch the compiler flag
 
@@ -66,18 +68,20 @@ Data: [`data/apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, i
 | `Num2Bits(254)`, `Num2Bits_strict` | About 45% of field values don't fit, so honest proofs fail | Stops |
 | BabyJubjub, EdDSA, Pedersen | The base point is not on the curve | Stops |
 
-It also rewrites the Soroban contract: types, point sizes, field size and on-chain Poseidon.
+It follows calls from `component main`, so a risky template nobody uses does not stop a circuit. A template it does not know is refused, not guessed.
+
+It also rewrites the Soroban contract: curve types and calls, point sizes, the field size in any common spelling, and the type given to `soroban-poseidon`. It then lists every line that still looks like BN254.
 
 ## On chain
 
-[Quiet Limit](examples/quiet-limit) pays a supplier up to a limit nobody can see. We wrote it on BN254, then let the tool move it. The [moved copy](examples/quiet-limit-moved) is tool output plus new keys and test data. Its 7 contract tests are [word for word the same file](examples/quiet-limit-moved/contract/src/test.rs) and pass on both.
+[Quiet Limit](examples/quiet-limit) pays a supplier up to a total nobody can see. We wrote it on BN254, then let the tool move it. The [moved copy](examples/quiet-limit-moved) is tool output plus new keys and test data. Its 7 contract tests are [word for word the same file](examples/quiet-limit-moved/contract/src/test.rs) and pass on both.
 
-| Testnet | Contract | Payment |
+| Testnet | Contract | Payments |
 | --- | --- | --- |
-| Before, BN254 | [`CCJGWZNRYWCVFDVEUUDQGUUJSKUE547RXS7A747OAY5GAAMQYHZ7HTAT`](https://stellar.expert/explorer/testnet/contract/CCJGWZNRYWCVFDVEUUDQGUUJSKUE547RXS7A747OAY5GAAMQYHZ7HTAT) | [tx](https://stellar.expert/explorer/testnet/tx/05d8276c855df256367d98081eb8df36e0bd755f7760b616d18325e0fef70e21) |
-| After, BLS12-381 | [`CDCNA2EPAADELD4TEDXFWGAF5GRP3QMAUG5V3PNX2WTJSVLLWD7R2Q3M`](https://stellar.expert/explorer/testnet/contract/CDCNA2EPAADELD4TEDXFWGAF5GRP3QMAUG5V3PNX2WTJSVLLWD7R2Q3M) | [tx](https://stellar.expert/explorer/testnet/tx/46fda78f0c675e66a20c93b5c797575f6f6402fd7e99ad76375fcb42361fa914) |
+| Before, BN254 | [`CBAGUPV6TYSTHNVK7O4E6XPLIDJ5TDRK5ZPJU6JAYROOBKURGGACPKGG`](https://stellar.expert/explorer/testnet/contract/CBAGUPV6TYSTHNVK7O4E6XPLIDJ5TDRK5ZPJU6JAYROOBKURGGACPKGG) | [first](https://stellar.expert/explorer/testnet/tx/cd6d68299115e8f252b6eb0824a86cfb5e5fae59e6ef1042d05cf61673aa8a37), [second](https://stellar.expert/explorer/testnet/tx/ad847540c14ffdcb3823c50fb92f4a80abadadf1c53de1037472aa24cf3bf89b) |
+| After, BLS12-381 | [`CDHW2UKOMU4TLYVOQ7LRG3EUE2AZNGTYDJBAM5AMFORZJ4AXGRPSCBWS`](https://stellar.expert/explorer/testnet/contract/CDHW2UKOMU4TLYVOQ7LRG3EUE2AZNGTYDJBAM5AMFORZJ4AXGRPSCBWS) | [first](https://stellar.expert/explorer/testnet/tx/e4da9aaafa04ddeea35f187f5c7a2e622999edb00389baa4218c64f58a25a248), [second](https://stellar.expert/explorer/testnet/tx/d60c76686d8519d5b6baa6717aebaa8b451992a1012023a8a421f57e2d77a27e) |
 
-A higher amount or a repeat with the same proof is refused by both ([`data/testnet.json`](data/testnet.json)).
+Both contracts refused a higher amount and a second use of the same proof ([`data/testnet.json`](data/testnet.json)).
 
 ## Where the hard parts live
 
@@ -85,7 +89,7 @@ A higher amount or a repeat with the same proof is refused by both ([`data/testn
 | --- | --- |
 | Reading what a contract can call, from its wasm | [`src/wasm.js`](src/wasm.js) |
 | Contract ID to verdict over plain RPC, also used by the page | [`src/rpc.js`](src/rpc.js) |
-| Finding what is tied to BN254, following includes | [`src/lint.js`](src/lint.js) |
+| Finding what is tied to BN254, following calls | [`src/lint.js`](src/lint.js) |
 | Rewriting the contract | [`src/rust.js`](src/rust.js) |
 | Verifier for any moved circuit. No admin, key fixed at deploy | [`contracts/verifier`](contracts/verifier/src/lib.rs) |
 | Proof that Stellar's own `poseidon_permutation` agrees with the circuit, 1 to 16 inputs | [`contracts/verifier/tests/verifier.rs`](contracts/verifier/tests/verifier.rs) |
@@ -106,13 +110,13 @@ The last three need Rust 1.92 or newer.
 - **Noir and RISC Zero** proofs stay on BN254. They need a change in those tools first.
 - **Old state does not carry over.** Merkle roots and commitments were made with the old hash. Start a fresh tree, or drain and redeposit.
 - **Client code** is listed, not rewritten. `circomlibjs` hashes for BN254. Use [`src/poseidon.js`](src/poseidon.js).
-- **The linter works per file.** It may stop on a template you include but never use.
-- **"Indirect" means one hop**, through an address in the contract's instance storage. Other links are not followed.
+- **Vendored Poseidon tables in Rust** are reported, not converted. So is a direct `poseidon_permutation` call on BN254.
+- **The live check follows addresses in a contract's instance storage**, up to 3 steps. Addresses kept elsewhere or passed in a call are not seen.
 - **Keys are for testing.** Real money needs a real trusted setup and a review. The contracts here are not audited.
 - **BLS12-381 buys time.** It is stronger than BN254 and is not quantum-safe.
 
 ## Built for Stellar Hacks: Full Orbit
 
-All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
+All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT, its constants are copied into moved projects with its licence), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
 
 MIT licensed.

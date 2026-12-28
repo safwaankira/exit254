@@ -17,7 +17,7 @@ export async function demo({ green, red, amber, dim, bold }) {
   const step = (ok, text, note = '') => { if (!ok) bad++; console.log(`  ${ok ? green('OK  ') : red('FAIL')}  ${text}${note ? dim(`  ${note}`) : ''}`); };
   const wasm = (f) => classify(fs.readFileSync(path.join(ROOT, 'wasm', f))).verdict;
   try {
-    console.log(`\n  ${bold('Quiet Limit')}: pay a supplier up to a limit nobody can see.\n`);
+    console.log(`\n  ${bold('Quiet Limit')}: pay a supplier up to a total nobody can see.\n`);
     step(wasm('quiet_limit_bn254.wasm') === 'exposed', 'Before: the contract checks BN254 proofs');
 
     const r = move(path.join(ROOT, 'examples/quiet-limit'), path.join(work, 'out')), c = r.circuits[0];
@@ -25,13 +25,13 @@ export async function demo({ green, red, amber, dim, bold }) {
     step(r.contracts.length === 2, 'Contract rewritten', r.contracts.map((x) => `${x.file} ${x.lines} lines`).join(', '));
 
     const keys = path.join(ROOT, 'examples/quiet-limit-moved/keys');
-    const pay = { payee: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/testnet.json'))).payee, limit: 5000, salt: 42, amount: 4000, paymentId: 9 };
+    const pay = { payee: JSON.parse(fs.readFileSync(path.join(ROOT, 'data/testnet.json'))).payee, limit: 5000, salt: 42, amount: 4000 };
     const input = inputs(poseidon, pay);
     prove(c.after.wasm, path.join(keys, 'test.zkey'), input, work);
     step(verifyLocal(path.join(keys, 'vk.json'), work), 'New proof: 4,000 is within the hidden limit');
     let refused = false;
-    try { prove(c.after.wasm, path.join(keys, 'test.zkey'), { ...input, amount: 5001 }, work); } catch { refused = true; }
-    step(refused, 'No proof exists for 5,001, one over the limit');
+    try { prove(c.after.wasm, path.join(keys, 'test.zkey'), { ...input, amount: 1001, spent: 4000 }, work); } catch { refused = true; }
+    step(refused, 'After that, 1,001 more is over the limit: no proof can be made');
     step(wasm('quiet_limit_bls12_381.wasm') === 'clear', 'After: no BN254 call left in the contract');
 
     console.log(`\n  ${bold('Live on Stellar testnet')}\n`);

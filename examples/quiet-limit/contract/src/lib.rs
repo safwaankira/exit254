@@ -1,7 +1,7 @@
-//! Quiet Limit: pay a supplier up to a limit nobody else can see.
+//! Quiet Limit: pay a supplier up to a total nobody else can see.
 //! The owner publishes only a hash of (payee, limit, salt). Each payment carries a
-//! proof that it is within the limit, so staff or a bot can pay without knowing
-//! how high the limit goes, and without the owner's key.
+//! proof that everything paid so far plus this payment stays within the limit.
+//! The public sees the payments, never how much room is left.
 #![no_std]
 mod groth16;
 #[cfg(test)]
@@ -22,9 +22,8 @@ use soroban_sdk::{
 pub enum Error {
     UnknownLimit = 1,
     BadProof = 2,
-    AlreadyPaid = 3,
-    BadAmount = 4,
-    BadCommitment = 5,
+    BadAmount = 3,
+    BadCommitment = 4,
 }
 
 #[contracttype]
@@ -33,7 +32,7 @@ enum Key {
     Token,
     Vk,
     Limit(U256),
-    Paid(u64),
+    Spent(U256),
 }
 
 #[contractevent]
@@ -41,7 +40,7 @@ pub struct PaidOut {
     #[topic]
     pub payee: Address,
     pub amount: i128,
-    pub payment_id: u64,
+    pub total: i128,
 }
 
 #[contract]
@@ -66,46 +65,44 @@ impl QuietLimit {
         Ok(())
     }
 
-    /// Owner withdraws a permission.
+    /// Owner withdraws a permission. What was already spent is remembered.
     pub fn revoke(env: Env, commitment: U256) {
         Self::owner(&env).require_auth();
         env.storage().persistent().remove(&Key::Limit(commitment));
     }
 
+    /// How much has been paid under a commitment.
+    pub fn spent(env: Env, commitment: U256) -> i128 {
+        env.storage().persistent().get(&Key::Spent(commitment)).unwrap_or(0)
+    }
+
     /// Anyone with a valid proof can trigger the payment. Money only goes to the committed payee.
-    pub fn pay(
-        env: Env,
-        commitment: U256,
-        payee: Address,
-        amount: i128,
-        payment_id: u64,
-        proof: Proof,
-    ) -> Result<(), Error> {
+    /// The proof names the running total, so it works once: after a payment the total has moved on.
+    pub fn pay(env: Env, commitment: U256, payee: Address, amount: i128, proof: Proof) -> Result<(), Error> {
         let store = env.storage();
         if !store.persistent().has(&Key::Limit(commitment.clone())) {
             return Err(Error::UnknownLimit);
         }
-        if store.persistent().has(&Key::Paid(payment_id)) {
-            return Err(Error::AlreadyPaid);
-        }
         if amount <= 0 || amount > u64::MAX as i128 {
             return Err(Error::BadAmount);
         }
+        let spent = Self::spent(env.clone(), commitment.clone());
         let vk: VerifyingKey = store.instance().get(&Key::Vk).unwrap();
         let signals = vec![
             &env,
-            commitment,
+            commitment.clone(),
             Self::payee_field(env.clone(), payee.clone()),
             U256::from_u128(&env, amount as u128),
-            U256::from_u128(&env, payment_id as u128),
+            U256::from_u128(&env, spent as u128),
         ];
         if !groth16::verify(&env, &vk, &proof, &signals) {
             return Err(Error::BadProof);
         }
-        store.persistent().set(&Key::Paid(payment_id), &true);
+        let total = spent + amount;
+        store.persistent().set(&Key::Spent(commitment), &total);
         let token: Address = store.instance().get(&Key::Token).unwrap();
         TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &payee, &amount);
-        PaidOut { payee, amount, payment_id }.publish(&env);
+        PaidOut { payee, amount, total }.publish(&env);
         Ok(())
     }
 
