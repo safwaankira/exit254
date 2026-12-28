@@ -1,0 +1,95 @@
+@font-face { font-family: Overpass; font-weight: 400; src: url(overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 600; src: url(overpass-latin-600-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+
+/* A safety sign on a painted wall. When it finds something, the lights go out and the sign glows. */
+:root {
+  --green: #006b45;
+  --deep: #004d32;
+  --sign: #f4faf4;
+  --wall: #dfe5e1;
+  --ink: #12211a;
+  --soft: #45564d;
+  --line: #b4c0b9;
+  --glow: #d6f59a;
+  --stop: #a81e14;
+  --page: 72rem;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 400 1.125rem/1.55 Overpass, "Helvetica Neue", Arial, sans-serif; transition: background-color .5s ease-out; }
+main { max-width: var(--page); margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem); }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--sign); padding: .5rem 1rem; z-index: 2; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.sign { background: var(--green); color: var(--sign); border: 6px solid var(--sign); outline: 1px solid var(--line); border-radius: 10px; padding: clamp(1.25rem, 4vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) clamp(8rem, 24vw, 17rem); gap: clamp(1rem, 4vw, 4rem); align-items: center; transition: background-color .5s ease-out, color .5s ease-out, box-shadow .5s ease-out, border-color .5s ease-out; }
+.brand { margin: 0 0 1rem; font-weight: 700; font-size: 1.25rem; }
+h1 { margin: 0; font-weight: 700; font-size: clamp(2.25rem, 5.6vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.lead { max-width: 36rem; margin: 1.25rem 0 1.75rem; font-size: 1.1875rem; }
+.door { width: 100%; }
+.frame { fill: var(--sign); }
+.leaf { fill: var(--deep); }
+.arrow { fill: var(--sign); stroke: var(--green); stroke-width: 8; transition: transform .5s ease-out, fill .5s; }
+
+form label { font-weight: 600; }
+.field { display: flex; gap: .5rem; margin: .375rem 0 .75rem; }
+.field input { flex: 1; min-width: 0; font: 600 1.0625rem/1 Overpass, Arial, sans-serif; padding: .9rem 1rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--sign); color: var(--ink); text-overflow: ellipsis; }
+.field button { font: 700 1.0625rem/1 Overpass, Arial, sans-serif; padding: .9rem 1.25rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--ink); color: var(--sign); cursor: pointer; white-space: nowrap; }
+.field button:hover { background: var(--deep); }
+.field button:disabled { opacity: .7; cursor: progress; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 1.5rem; }
+fieldset label { font-weight: 400; min-height: 2.75rem; display: inline-flex; align-items: center; gap: .5rem; }
+fieldset input { accent-color: var(--ink); width: 1.125rem; height: 1.125rem; margin: 0; }
+.try { margin: .5rem 0 0; }
+.link { font: inherit; color: inherit; background: none; border: 0; padding: .5rem 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.sign :focus-visible { outline-color: var(--glow); }
+#result:not(:empty) { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid currentColor; }
+#result p { margin: 0 0 .5rem; max-width: 40rem; overflow-wrap: anywhere; }
+
+/* Lights out: only for a contract that depends on BN254. */
+body.dark { background: #0f1a14; }
+.dark .sign { background: var(--glow); color: #14240b; border-color: var(--glow); outline-color: transparent; box-shadow: 0 0 90px rgb(214 245 154 / .45); }
+.dark .frame { fill: #14240b; } .dark .leaf { fill: #0f1a14; }
+.dark .arrow { fill: var(--glow); stroke: #14240b; transform: translateX(14px); }
+.dark .sign :focus-visible { outline-color: #14240b; }
+.dark main > section { color: #dbe6df; }
+.dark section a, .dark summary { color: var(--glow); }
+.dark { --line: #37493f; --soft: #a9bab0; --cell: #22332a; --hit: var(--glow); --okc: #9fe0bd; --stopc: #ffb3a8; --code: #1a2a21; }
+:root { --cell: #bcc9c1; --hit: #12211a; --okc: #00593a; --stopc: var(--stop); --code: #ecf1ee; }
+
+section { margin: clamp(3rem, 7vw, 5.5rem) 0; }
+section > p, section > ul { max-width: 42rem; }
+h2 { font-weight: 700; font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; letter-spacing: -.015em; margin: 0 0 .75rem; max-width: 24ch; text-wrap: balance; }
+h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+figure { margin: 1.5rem 0; }
+canvas { width: 100%; display: block; }
+figcaption, .note { color: var(--soft); font-size: 1rem; }
+figcaption { margin-top: .75rem; }
+summary { cursor: pointer; font-weight: 600; padding: .625rem 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+th, td { text-align: left; vertical-align: top; padding: .75rem 1.25rem .625rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--soft); }
+td:first-child { overflow-wrap: anywhere; min-width: 13rem; }
+td small { display: block; color: var(--soft); font-size: .9375rem; }
+td b { font-weight: 700; white-space: nowrap; }
+.ok { color: var(--okc); } .no { color: var(--stopc); }
+td .link { padding: 0; text-align: left; overflow-wrap: anywhere; }
+a { color: var(--deep); text-underline-offset: .2em; }
+section > p > a { margin-right: 1.5rem; }
+.traps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.75rem 3rem; margin: 1.75rem 0 0; }
+dt { font-weight: 700; font-size: 1.1875rem; } dd { margin: .25rem 0 0; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
+pre { background: var(--code); padding: 1.25rem; border-radius: 4px; overflow-x: auto; line-height: 1.6; }
+
+@media (max-width: 44rem) {
+  .sign { grid-template-columns: 1fr; border-width: 4px; }
+  .door { display: none; }
+  .field { flex-direction: column; }
+  #apps thead, #contracts thead { display: none; }
+  #apps tr, #contracts tr { display: block; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+  #apps td, #contracts td { display: block; border: 0; padding: .125rem 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

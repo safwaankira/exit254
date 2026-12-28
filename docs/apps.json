@@ -1,0 +1,2085 @@
+[
+ {
+  "repo": "ALFA117/MongliPool",
+  "commit": "84e4b85ae01d33d956331aadfe13678ae183ab28",
+  "circuits": [
+   {
+    "circuit": "circuits/withdraw.circom",
+    "verdict": "moved",
+    "before": 21781,
+    "after": 26289,
+    "rule": "You withdraw exactly what you deposited",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CCECCJRBFGBHQ4X63AQTEOYQWDMBTU4FTCYWQJCTQYQZBPXB5QRKFG62",
+    "tx": "2ac4e9993abd9689d246b7257655ed1f56d002ac47e57946c6a314453bc2026f"
+   }
+  ],
+  "code": [
+   {
+    "file": "circuits/scripts/generate_input.js",
+    "line": 14,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "contracts/groth16-verifier/src/lib.rs",
+    "line": 4,
+    "lines": 14,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "frontend/src/lib/crypto.ts",
+    "line": 9,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/zkproof.ts",
+    "line": 136,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "CrowAleksito/quorum-zero",
+  "commit": "005608b56d3f5a8335c8ec153b716002321eeadd",
+  "circuits": [
+   {
+    "circuit": "circuits/quorum_vote.circom",
+    "verdict": "moved",
+    "before": 7288,
+    "after": 8786,
+    "rule": "Only members vote, once, for a real option",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CBINAX24RAEUFBW7OJWJPYILF3EOSZ3VNGLEZZCR7VTEAXUJG6PPFJYJ",
+    "tx": "e77884109af531562877d4f18d7ba8a4420c17c20d7f7abb797aff036404616c"
+   }
+  ],
+  "code": [
+   {
+    "file": "apps/web/vite.config.ts",
+    "line": 36,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "contracts/quorum-zero/src/groth16.rs",
+    "line": 2,
+    "lines": 25,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/quorum-zero/src/groth16.rs",
+    "line": 46,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/quorum-zero/src/groth16.rs",
+    "line": 14,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/quorum-zero/src/merkle.rs",
+    "line": 2,
+    "lines": 4,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/quorum-zero/src/test.rs",
+    "line": 9,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "packages/sdk/src/ambient.d.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/sdk/src/poseidon.ts",
+    "line": 29,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/sdk/src/poseidon.ts",
+    "line": 15,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/build-circuit.mjs",
+    "line": 14,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/build-circuit.mjs",
+    "line": 147,
+    "lines": 1,
+    "what": "curve name"
+   }
+  ]
+ },
+ {
+  "repo": "Dami904/conclave",
+  "commit": "bd46e67bd329757d4436a082b7edbc59222763f8",
+  "circuits": [
+   {
+    "circuit": "circuits/src/group_tx_2_2.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 6,
+      "what": "escalarmulany.circom"
+     },
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 7,
+      "what": "babyjub.circom"
+     },
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 36,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "packages/frost-bjj/circuits/schnorr_verify.circom",
+      "line": 39,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/vendor/spp/poseidon2/poseidon2_const.circom",
+      "line": 9,
+      "what": "249 vendored field constants"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/src/hash_helpers.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/vendor/spp/poseidon2/poseidon2_const.circom",
+      "line": 9,
+      "what": "249 vendored field constants"
+     }
+    ]
+   }
+  ],
+  "code": [
+   {
+    "file": "contracts/circom-groth16-verifier/src/lib.rs",
+    "line": 24,
+    "lines": 4,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/circuit-keys/src/lib.rs",
+    "line": 8,
+    "lines": 6,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/pool/src/pool.rs",
+    "line": 31,
+    "lines": 11,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/pool/src/test.rs",
+    "line": 21,
+    "lines": 1,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/pool-core/src/clients.rs",
+    "line": 8,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/soroban-utils/src/utils.rs",
+    "line": 8,
+    "lines": 3,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/types/src/lib.rs",
+    "line": 5,
+    "lines": 7,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/types/src/lib.rs",
+    "line": 27,
+    "lines": 5,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "scripts/dev-keys.mjs",
+    "line": 57,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "src/core/extData.ts",
+    "line": 11,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "src/relayer/transact.ts",
+    "line": 27,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "test/support.ts",
+    "line": 19,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "Flamki/setu-stellar-zk",
+  "commit": "beaceb46fcd42e057defaf4e4f5e1becf2113acf",
+  "circuits": [
+   {
+    "circuit": "circuits/auditor_recompute.circom",
+    "verdict": "already-moved"
+   },
+   {
+    "circuit": "circuits/disclosure.circom",
+    "verdict": "already-moved"
+   },
+   {
+    "circuit": "circuits/disclosure_witness.circom",
+    "verdict": "already-moved"
+   },
+   {
+    "circuit": "circuits/dummy.circom",
+    "verdict": "already-moved"
+   },
+   {
+    "circuit": "circuits/main.circom",
+    "verdict": "already-moved"
+   }
+  ],
+  "code": []
+ },
+ {
+  "repo": "GTU-Blockchain/evenhand",
+  "commit": "be496ffcbf8d209f44852db01abf86800bf10da5",
+  "circuits": [
+   {
+    "circuit": "circuits/src/main.circom",
+    "verdict": "moved",
+    "before": 10236,
+    "after": 12494,
+    "rule": "A household spends only its own coupons",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CAWAHAUYNOMU5HG36R3XOXZZXNDWPVZZXMFYJSPJJ6YG3S7DOB3OACUN",
+    "tx": "56e157177a5673845c1bd509bbb079d2249f848773792ab163ed8a163b77ae5e"
+   }
+  ],
+  "code": [
+   {
+    "file": "circuits/js/evenhand.mjs",
+    "line": 2,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/js/evenhand.mjs",
+    "line": 10,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/test/coupon.test.mjs",
+    "line": 9,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/consortium/src/lib.rs",
+    "line": 8,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/consortium/src/lib.rs",
+    "line": 25,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/verifier/src/lib.rs",
+    "line": 5,
+    "lines": 12,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/verifier/tests/common/mod.rs",
+    "line": 14,
+    "lines": 12,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "relayer/src/proof.ts",
+    "line": 6,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "relayer/src/registry.ts",
+    "line": 6,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "relayer/tests/app.test.ts",
+    "line": 37,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/register.mjs",
+    "line": 48,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "web/vite.config.ts",
+    "line": 10,
+    "lines": 1,
+    "what": "circomlibjs"
+   }
+  ]
+ },
+ {
+  "repo": "Shanks-btc/Hushfold",
+  "commit": "cf1f4549ec39f896136d22f07f9976a7009c98dd",
+  "circuits": [
+   {
+    "circuit": "circuits/hushfoldFunds.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/spp/poseidon2/poseidon2_const.circom",
+      "line": 9,
+      "what": "249 vendored field constants"
+     }
+    ]
+   }
+  ],
+  "code": [
+   {
+    "file": "app/lib/pool.ts",
+    "line": 618,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/hushfold-funds/src/lib.rs",
+    "line": 21,
+    "lines": 3,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/hushfold-funds/src/lib.rs",
+    "line": 50,
+    "lines": 3,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/hushfold-funds/src/lib.rs",
+    "line": 85,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/funds-vectors.mjs",
+    "line": 29,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "scripts/funds-vectors.mjs",
+    "line": 17,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "ZK-VOTE/ZK-VOTE",
+  "commit": "9183fba6e89ce13538813ae645e917a702584e2f",
+  "circuits": [
+   {
+    "circuit": "circuits/bridge.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/claim.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/comment.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/comment_v2.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/delegation_register.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/delegation_revoke.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/delegation_vote.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/did_attribute_binding.circom",
+    "verdict": "moved",
+    "before": 805,
+    "after": 997
+   },
+   {
+    "circuit": "circuits/evm_verifier.circom",
+    "verdict": "moved",
+    "before": 1232,
+    "after": 1712
+   },
+   {
+    "circuit": "circuits/exclusion_proof.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/quadratic_vote_main.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/reputation_attestation.circom",
+    "verdict": "broken-before",
+    "before": null,
+    "after": null,
+    "error": "error[T2021]: Undeclared symbol"
+   },
+   {
+    "circuit": "circuits/shielded_transfer.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/sybil_weighted_vote.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/tally_universal.circom",
+    "verdict": "moved",
+    "before": 115,
+    "after": 115
+   },
+   {
+    "circuit": "circuits/vdf_commit_reveal.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_commit.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_d10.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_d15.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_d20.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_d25.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_encrypted.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 3,
+      "what": "babyjub.circom"
+     },
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 4,
+      "what": "escalarmulfix.circom"
+     },
+     {
+      "file": "circuits/elgamal.circom",
+      "line": 5,
+      "what": "escalarmulany.circom"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/vote_v2.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 14,
+      "what": "Num2Bits(254)"
+     },
+     {
+      "file": "circuits/sha3_256.circom",
+      "line": 15,
+      "what": "Num2Bits(254)"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/weighted_vote.circom",
+    "verdict": "moved",
+    "before": 779,
+    "after": 886,
+    "rule": "Vote weight equals the balance held",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CAXYOQFWQGLMJQTVGMT5JM3FCCLZ5EY2DTYCPUOYBUW56PE4KMDWDQWK",
+    "tx": "5257ce28f7d0164bdce61055a027f80cffc0d4565a31b6578dd784c62ca54d3f"
+   }
+  ],
+  "code": [
+   {
+    "file": "backend/src/config-schema.ts",
+    "line": 1086,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/config.ts",
+    "line": 1165,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/generated/zkv1.ts",
+    "line": 132,
+    "lines": 3,
+    "what": "curve name"
+   },
+   {
+    "file": "backend/src/routes/threshold.ts",
+    "line": 327,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "backend/src/services/blindSignature.ts",
+    "line": 233,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/services/commit-reveal.ts",
+    "line": 84,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/services/delegation.ts",
+    "line": 33,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "backend/src/services/delegation.ts",
+    "line": 61,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/services/elgamal.ts",
+    "line": 12,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "backend/src/services/elgamal.ts",
+    "line": 15,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/services/exclusion-proof.ts",
+    "line": 275,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/services/remote-prover-pool.ts",
+    "line": 429,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "backend/src/services/threshold-crypto.ts",
+    "line": 6,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/src/types/index.ts",
+    "line": 71,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/audit-bundle.test.ts",
+    "line": 23,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/claim.test.js",
+    "line": 56,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/comments.test.js",
+    "line": 345,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/exclusion-proof.test.ts",
+    "line": 193,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/proof-field-validation.test.js",
+    "line": 16,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/proof-serialization.property.test.js",
+    "line": 190,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/relayer.test.js",
+    "line": 102,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "backend/test/zkv1-adapter.test.js",
+    "line": 32,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/ceremony/coordinator.js",
+    "line": 267,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/comment_v2.test.js",
+    "line": 41,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/compute_merkle_root.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/conversion-utils.test.js",
+    "line": 346,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/gen-fresh-proof.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate-dao11-proof.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate-test-proof.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate_futurenet_proof.js",
+    "line": 10,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate_local_proof.js",
+    "line": 10,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate_proof_for_tests.js",
+    "line": 16,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate_proof_instance.js",
+    "line": 20,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/generate_test_input.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/parity-fixtures.js",
+    "line": 98,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/quadratic.test.js",
+    "line": 31,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/range_proof.test.js",
+    "line": 55,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/sha3_256.test.js",
+    "line": 30,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/soundness.test.js",
+    "line": 11,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/soundness.test.js",
+    "line": 15,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/test/vote_encrypted.test.js",
+    "line": 12,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/test/weighted_vote.test.js",
+    "line": 33,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/test/weighted_vote.test.js",
+    "line": 187,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/utils/benchmark_depths.js",
+    "line": 61,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/gen_batch_fixture.js",
+    "line": 120,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/gen_poseidon_golden.js",
+    "line": 60,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/utils/generate_input.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/generate_input.js",
+    "line": 17,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/utils/generate_vote_input_single.js",
+    "line": 5,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/poseidon_kat.js",
+    "line": 15,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/poseidon_param_audit.js",
+    "line": 762,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/utils/poseidon_param_audit.js",
+    "line": 51,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "circuits/vote_constraints.test.js",
+    "line": 3,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/vote_depth.test.js",
+    "line": 25,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/vote_v2.test.js",
+    "line": 33,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/weighted_vote.benchmark.js",
+    "line": 3,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "contracts/comments/src/lib.rs",
+    "line": 22,
+    "lines": 5,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/comments/src/lib.rs",
+    "line": 1655,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/comments/src/lib.rs",
+    "line": 1779,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/membership-tree/src/poseidon_params.rs",
+    "line": 381,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/membership-tree/src/poseidon_params.rs",
+    "line": 382,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/rewards/src/test.rs",
+    "line": 246,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/threshold-crypto/src/lib.rs",
+    "line": 3,
+    "lines": 8,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/threshold-crypto/src/test.rs",
+    "line": 5,
+    "lines": 8,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/voting/src/lib.rs",
+    "line": 38,
+    "lines": 10,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/voting/src/lib.rs",
+    "line": 981,
+    "lines": 16,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/voting/src/quadratic.rs",
+    "line": 231,
+    "lines": 1,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/voting/src/test.rs",
+    "line": 2791,
+    "lines": 4,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/voting/src/test.rs",
+    "line": 487,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/voting/src/test.rs",
+    "line": 2033,
+    "lines": 6,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/voting/src/vote_submission.rs",
+    "line": 202,
+    "lines": 5,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/batch.rs",
+    "line": 221,
+    "lines": 7,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/lib.rs",
+    "line": 6,
+    "lines": 20,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/lib.rs",
+    "line": 147,
+    "lines": 12,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/lib.rs",
+    "line": 79,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/proof_canonicalization.rs",
+    "line": 39,
+    "lines": 5,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/proof_canonicalization.rs",
+    "line": 77,
+    "lines": 3,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/proof_canonicalization.rs",
+    "line": 40,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/serialization.rs",
+    "line": 56,
+    "lines": 13,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/src/serialization.rs",
+    "line": 111,
+    "lines": 3,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/zkvote-groth16/tests/batch_verification.rs",
+    "line": 312,
+    "lines": 1,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/tests/bn254_edge_case_corpus.rs",
+    "line": 7,
+    "lines": 7,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/zkvote-groth16/tests/bn254_edge_case_corpus.rs",
+    "line": 10,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/zkvote-prover/src/groth16.rs",
+    "line": 6,
+    "lines": 13,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "frontend/src/generated/zkv1.ts",
+    "line": 132,
+    "lines": 3,
+    "what": "curve name"
+   },
+   {
+    "file": "frontend/src/lib/bip39.ts",
+    "line": 2123,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/commitment.test.ts",
+    "line": 2,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/commitment.test.ts",
+    "line": 9,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/crypto.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/crypto.ts",
+    "line": 11,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/elgamal.ts",
+    "line": 14,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/elgamal.ts",
+    "line": 17,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/merkletree.ts",
+    "line": 2,
+    "lines": 2,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/pedersenCommitment.ts",
+    "line": 32,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/pedersenCommitment.ts",
+    "line": 35,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/qvoter.ts",
+    "line": 13,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/zk.ts",
+    "line": 2,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/zk.ts",
+    "line": 463,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/zkproof.test.ts",
+    "line": 24,
+    "lines": 2,
+    "what": "curve name"
+   },
+   {
+    "file": "frontend/src/lib/zkproof.test.ts",
+    "line": 76,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/lib/zkproof.ts",
+    "line": 620,
+    "lines": 4,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/lib/zkproof.ts",
+    "line": 661,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/types/circomlibjs.d.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "frontend/src/types/index.ts",
+    "line": 14,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/src/types/validation.test.ts",
+    "line": 24,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "frontend/vite.config.ts",
+    "line": 82,
+    "lines": 2,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/sdk/src/ballot-package.test.ts",
+    "line": 25,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/derive.ts",
+    "line": 29,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "packages/sdk/src/generated/zkv1.ts",
+    "line": 132,
+    "lines": 3,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/keys.cache.test.ts",
+    "line": 20,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/keys.ts",
+    "line": 145,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/prove.ts",
+    "line": 399,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/proving.kat.test.ts",
+    "line": 43,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/test-fixture.ts",
+    "line": 10,
+    "lines": 2,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/verify.ts",
+    "line": 59,
+    "lines": 2,
+    "what": "curve name"
+   },
+   {
+    "file": "scripts/audit/verify-bundle.mjs",
+    "line": 135,
+    "lines": 2,
+    "what": "curve name"
+   },
+   {
+    "file": "scripts/gen_witness.js",
+    "line": 57,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/test/stress-accounts/debug-single.js",
+    "line": 3,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/test/stress-accounts/test-poseidon-compare.js",
+    "line": 2,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/test/stress-accounts/vote-all.js",
+    "line": 3,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/bridge/bridge.test.js",
+    "line": 7,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/e2e/tests/comment-system.test.js",
+    "line": 644,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/e2e/utils/zkproof.js",
+    "line": 18,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/integration/src/lib.rs",
+    "line": 299,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/boundary_conditions.rs",
+    "line": 51,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/public_dao.rs",
+    "line": 51,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/quadratic_voting.rs",
+    "line": 82,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/stress.rs",
+    "line": 29,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/vote_mode.rs",
+    "line": 226,
+    "lines": 2,
+    "what": "BN254 point size"
+   }
+  ]
+ },
+ {
+  "repo": "ZKELLA-org/zkella",
+  "commit": "4e7abc5d498c84be7889cced663d32bc5bc877f3",
+  "circuits": [
+   {
+    "circuit": "circuits/compliance/non_membership.circom",
+    "verdict": "stop",
+    "stops": [
+     {
+      "file": "circuits/compliance/non_membership.circom",
+      "line": 47,
+      "what": "Num2Bits_strict"
+     }
+    ]
+   },
+   {
+    "circuit": "circuits/shield/shield.circom",
+    "verdict": "moved",
+    "before": 2650,
+    "after": 3185,
+    "rule": "A deposit note holds the amount deposited",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CCNUWQVQ6JCXBRM7PLPLVEVTVWPSEV7OJICDT7VH2RQCUKBIDSYFBANV",
+    "tx": "b9aa43ff78cfb1ac678475db1b2757ad7d7922bf4da123f19215b50369021f73"
+   },
+   {
+    "circuit": "circuits/swap/swap_fairness.circom",
+    "verdict": "moved",
+    "before": 1748,
+    "after": 2069,
+    "rule": "A swap pays at least the promised minimum",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CAWZHWWLC3ZBI47I5NOOPAZEHB77IHUTDAITCRNPOLI4H2CPRQEDPAQA",
+    "tx": "80dc371be9df4a728ec4e0c0e09e58408470a0f6468b9f00c831e2893158241b"
+   },
+   {
+    "circuit": "circuits/transfer_2in2out/transfer.circom",
+    "verdict": "moved",
+    "before": 45503,
+    "after": 54812
+   },
+   {
+    "circuit": "circuits/transfer_4in4out/transfer.circom",
+    "verdict": "moved",
+    "before": 90437,
+    "after": 108948
+   },
+   {
+    "circuit": "circuits/unshield/unshield.circom",
+    "verdict": "moved",
+    "before": 22523,
+    "after": 27124
+   }
+  ],
+  "code": [
+   {
+    "file": "contracts/swap/src/lib.rs",
+    "line": 42,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/swap/src/poseidon.rs",
+    "line": 71,
+    "lines": 1,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/token/src/lib.rs",
+    "line": 114,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/token/src/poseidon.rs",
+    "line": 675,
+    "lines": 1,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/verifier/src/lib.rs",
+    "line": 34,
+    "lines": 29,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/verifier/src/lib.rs",
+    "line": 143,
+    "lines": 2,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/testnet_compliance_validation.cjs",
+    "line": 6,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "sdk/src/crypto/poseidon.ts",
+    "line": 5,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "sdk/src/keys/keys.ts",
+    "line": 9,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "sdk/src/prover/encoding.ts",
+    "line": 68,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "sdk/src/types/circomlibjs.d.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "sdk/src/wallet/wallet.ts",
+    "line": 26,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/unit/bn254.test.ts",
+    "line": 57,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/unit/circuit-compliance.test.ts",
+    "line": 11,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/unit/circuit-owner-binding.test.ts",
+    "line": 13,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/unit/keys.test.ts",
+    "line": 6,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/unit/merkle.test.ts",
+    "line": 10,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/unit/poseidon.test.ts",
+    "line": 31,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "tests/unit/prover-worker.test.ts",
+    "line": 143,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "tests/unit/shield-circuit-negative.test.ts",
+    "line": 38,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "tests/unit/shield-circuit-negative.test.ts",
+    "line": 147,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "faroukobayanju/detent",
+  "commit": "45a2b1a479bb8196a14529ece72944653bfc0d7e",
+  "circuits": [
+   {
+    "circuit": "circuits/blind_policy.circom",
+    "verdict": "moved",
+    "before": 3084,
+    "after": 3704,
+    "rule": "A payout stays under a private cap",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CASZXOSUOSAAEWKME7ZRSRPL74PSPRLETRAXA5V5ZPC6NHHVX7GVODCM",
+    "tx": "d0079b3f405867eb899f3033a96fdfccd3dde741e6ea250f1618380112337af9"
+   }
+  ],
+  "code": [
+   {
+    "file": "circuits/build-circuit.mjs",
+    "line": 6,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/build-circuit.mjs",
+    "line": 202,
+    "lines": 2,
+    "what": "curve name"
+   },
+   {
+    "file": "circuits/build-circuit.mjs",
+    "line": 22,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/bellvault/src/zk.rs",
+    "line": 4,
+    "lines": 18,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "packages/sdk/src/vendor.d.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/sdk/src/zk.ts",
+    "line": 209,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/sdk/src/zk.ts",
+    "line": 210,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/sdk/src/zk.ts",
+    "line": 8,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "vwfest/agentvault",
+  "commit": "f4a093668e0d6c6923d6f9c16e9993139525f0fd",
+  "circuits": [
+   {
+    "circuit": "circuits/bid-validity/bid_validity.circom",
+    "verdict": "moved",
+    "before": 1566,
+    "after": 1758,
+    "rule": "A sealed bid stays within the budget",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CB6GLDRZUIVQLUCJ5J3DMLNDXHYVBRUP6NZPUDV5GSUY5NDIYOWF2W6O",
+    "tx": "b4ba2ba75336248806b9e58caeb71eba8b0a7b8666dc64578c7af1ee075e6637"
+   }
+  ],
+  "code": [
+   {
+    "file": "contracts/agent-vault/src/groth16.rs",
+    "line": 8,
+    "lines": 13,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/agent-vault/src/groth16.rs",
+    "line": 24,
+    "lines": 8,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/agent-vault/src/groth16.rs",
+    "line": 17,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/agent-vault/src/lib.rs",
+    "line": 15,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "packages/zk-bid-proof/src/index.ts",
+    "line": 6,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "packages/zk-bid-proof/src/index.ts",
+    "line": 200,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "packages/zk-bid-proof/src/index.ts",
+    "line": 10,
+    "lines": 1,
+    "what": "BN254 modulus"
+   }
+  ]
+ },
+ {
+  "repo": "zerowage-protocol/ZeroWage",
+  "commit": "ea1620162b961f7ffe12e176c3660e56ac536258",
+  "circuits": [
+   {
+    "circuit": "circuits/payroll.circom",
+    "verdict": "moved",
+    "before": 2131,
+    "after": 2517,
+    "rule": "Everyone on the payroll gets the minimum",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CCJRCYLSSQ6TWENWZVZIEVCZMED7FUKQRYAQHURWKQ75GTUDEC4ZL4CK",
+    "tx": "46034af90cae7118aac3f61dbbc22b1592af0f4c1950e49ae7191c97f618fc54"
+   },
+   {
+    "circuit": "circuits/payroll_v2.circom",
+    "verdict": "moved",
+    "before": 6614,
+    "after": 8135,
+    "rule": "Everyone on the payroll gets the minimum",
+    "proof": true,
+    "refusesBad": true,
+    "verifier": "CCCLYSF55R3LWGIQQYSWFN2YZYUUPOLMMUWUTUVGC72S66HTHNHSZBLO",
+    "tx": "5196d1ed6937e630bc4640e7c194d7ea42cfc4e15d26a5a61bc4451ed13d89ea"
+   }
+  ],
+  "code": [
+   {
+    "file": "app/app/docs/api/page.tsx",
+    "line": 21,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "app/components/marketing/trust-bar.tsx",
+    "line": 4,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "app/lib/proof.ts",
+    "line": 22,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "app/lib/receipt.ts",
+    "line": 94,
+    "lines": 1,
+    "what": "curve name"
+   },
+   {
+    "file": "app/types/circomlibjs.d.ts",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/compute_commitment.js",
+    "line": 1,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/payroll_v2_statement.js",
+    "line": 4,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "circuits/payroll_v2_statement.js",
+    "line": 9,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/payroll-verifier/contracts/hello-world/src/lib.rs",
+    "line": 4,
+    "lines": 21,
+    "what": "BN254 in the contract"
+   }
+  ]
+ },
+ {
+  "repo": "zlx2/veil-30",
+  "commit": "393deafd66ee49ef7bc864af750c5fc76258e035",
+  "circuits": [
+   {
+    "circuit": "circuits/DarkRFQSettle.circom",
+    "verdict": "moved",
+    "before": 46156,
+    "after": 55494
+   }
+  ],
+  "code": [
+   {
+    "file": "cli/verify-receipt.mjs",
+    "line": 7,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "contracts/clearinghouse/src/groth16.rs",
+    "line": 5,
+    "lines": 6,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/clearinghouse/src/lib.rs",
+    "line": 53,
+    "lines": 14,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/clearinghouse/src/poseidon.rs",
+    "line": 10,
+    "lines": 2,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/clearinghouse/src/poseidon.rs",
+    "line": 11,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/clearinghouse/src/test.rs",
+    "line": 13,
+    "lines": 7,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/clearinghouse/src/types.rs",
+    "line": 1,
+    "lines": 9,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/gate_probe/src/lib.rs",
+    "line": 6,
+    "lines": 13,
+    "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/gate_probe/src/lib.rs",
+    "line": 15,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "scripts/deploy-and-verify-testnet.mjs",
+    "line": 8,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/gen-rust-golden.mjs",
+    "line": 6,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/phase0/run-gates.mjs",
+    "line": 5,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "scripts/test-circuit.mjs",
+    "line": 6,
+    "lines": 1,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "shared/veil30-crypto.mjs",
+    "line": 12,
+    "lines": 1,
+    "what": "BN254 modulus"
+   },
+   {
+    "file": "web/src/lib/crypto.ts",
+    "line": 1,
+    "lines": 2,
+    "what": "circomlibjs"
+   },
+   {
+    "file": "web/src/types/shims.d.ts",
+    "line": 36,
+    "lines": 1,
+    "what": "circomlibjs"
+   }
+  ]
+ }
+]

@@ -1,0 +1,24 @@
+{
+ "network": "testnet",
+ "payee": "GAVOQUUTREVWSOJ33X5JBVUVB24TUINQM7MYS3NAEC5LPYNXQ2Y53QUQ",
+ "apps": [
+  {
+   "curve": "bn128",
+   "contract": "CCJGWZNRYWCVFDVEUUDQGUUJSKUE547RXS7A747OAY5GAAMQYHZ7HTAT",
+   "deploy": "4507a16a0035f661dfef283ec46731d7a01fc6fb9220b544caaa7bef8badb97f",
+   "allow": "0870dd720d0ed540c1a4be5bee25ce929d182afe398d92804f8bc5476a5f31c3",
+   "pay": "05d8276c855df256367d98081eb8df36e0bd755f7760b616d18325e0fef70e21",
+   "higherAmount": "refused, contract error 2 (BadProof)",
+   "sameAgain": "refused, contract error 3 (AlreadyPaid)"
+  },
+  {
+   "curve": "bls12381",
+   "contract": "CDCNA2EPAADELD4TEDXFWGAF5GRP3QMAUG5V3PNX2WTJSVLLWD7R2Q3M",
+   "deploy": "0f4ee090be2cf26ecb49948b3b38c983df79655c1fa26ee8163311bf97d5b7ea",
+   "allow": "942e32801b8941006dd9be3fab172a07149efed0951b9ed9a3f8ccd8e4614672",
+   "pay": "46fda78f0c675e66a20c93b5c797575f6f6402fd7e99ad76375fcb42361fa914",
+   "higherAmount": "refused, contract error 2 (BadProof)",
+   "sameAgain": "refused, contract error 3 (AlreadyPaid)"
+  }
+ ]
+}

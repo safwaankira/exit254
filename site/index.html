@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exit254: get a Stellar ZK app off BN254</title>
+<meta name="description" content="Check any Stellar contract for BN254, the proof curve the Ethereum Foundation now calls insecure, and move your app to BLS12-381.">
+<meta property="og:title" content="Exit254: get a Stellar ZK app off BN254">
+<meta property="og:description" content="26 live mainnet contracts still trust proofs on a curve now considered insecure. Check yours.">
+<meta property="og:image" content="https://safwaankira.github.io/exit254/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+
+<header class="sign" id="sign" data-state="idle">
+  <div class="sign-text">
+    <p class="brand">Exit254</p>
+    <h1 id="headline">Get your Stellar ZK app off BN254</h1>
+    <p class="lead" id="lead">Many private apps on Stellar trust proofs on a curve called BN254. In December the Ethereum Foundation said to treat it as insecure. Check a contract, then move it.</p>
+    <form id="check" novalidate>
+      <label for="cid">Contract ID</label>
+      <div class="field">
+        <input id="cid" name="cid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Starts with C">
+        <button type="submit">Check contract</button>
+      </div>
+      <fieldset>
+        <legend class="vh">Network</legend>
+        <label><input type="radio" name="net" value="mainnet" checked> Mainnet</label>
+        <label><input type="radio" name="net" value="testnet"> Testnet</label>
+      </fieldset>
+    </form>
+    <p class="try">No contract to hand? <button type="button" class="link" id="tryBad">Try an exposed one</button> or <button type="button" class="link" id="tryGood">one that was moved</button>.</p>
+    <div id="result" role="status" aria-live="polite"></div>
+  </div>
+  <svg class="door" viewBox="0 0 240 300" aria-hidden="true">
+    <path class="frame" d="M70 20h150v260H70z"/>
+    <path class="leaf" d="M84 34h122v246H84z"/>
+    <path class="arrow" d="M4 132h92V96l66 60-66 60v-36H4z"/>
+  </svg>
+</header>
+
+<section>
+  <h2>26 live mainnet contracts still check BN254 proofs</h2>
+  <p>Another 39 store the address of one, so a forged proof could reach them too. Each square is one contract program ever uploaded to Stellar mainnet. The dark ones check BN254 proofs.</p>
+  <figure>
+    <canvas id="wall" role="img" aria-label="6,650 small squares, one per contract program. 97 are dark: they check BN254 proofs."></canvas>
+    <figcaption id="wallcap"></figcaption>
+  </figure>
+  <p>Little money sits behind them today: we counted about 2,770 XLM and 105 USDC in the live ones, plus a few private tokens. That makes now the cheap time to move.</p>
+  <details>
+    <summary>See the 65 contracts</summary>
+    <div class="scroll"><table id="contracts"><thead><tr><th scope="col">Contract</th><th scope="col">Finding</th><th scope="col">Can be upgraded</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+
+<section>
+  <h2 id="appsTitle">We tried it on 12 public Stellar apps</h2>
+  <p id="appsLead"></p>
+  <div class="scroll"><table id="apps"><thead><tr><th scope="col">App and circuit</th><th scope="col">Result</th><th scope="col">What we saw</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Using BN254 was the documented way to build on Stellar, so nothing here is a flaw in these projects. We read their code, compiled their circuits and ran them with inputs of our own.</p>
+</section>
+
+<section>
+  <h2>Why not just switch the curve?</h2>
+  <p>The circuit compiler lets you, and three things then break without a warning. Exit254 fixes the first where it can, and otherwise stops and shows you the line.</p>
+  <dl class="traps">
+    <div><dt>The hash still has BN254 numbers in it</dt><dd>Poseidon needs constants made for its field. Leave the old ones in and your circuit no longer matches any reviewed hash. Exit254 swaps circomlib's for you, and stops when a project carries its own table.</dd></div>
+    <div><dt>254 bits are one too few</dt><dd>About 45% of BLS12-381 numbers need a 255th bit. <code>Num2Bits(254)</code> and <code>Num2Bits_strict</code> refuse them, so some honest users can never make a proof.</dd></div>
+    <div><dt>BabyJubjub only exists on BN254</dt><dd>Its own base point is not on the curve any more. Signatures and encryption built on it stop working.</dd></div>
+    <div><dt>The contract has to follow</dt><dd>Points grow from 64 and 128 bytes to 96 and 192, and the range check needs a new limit. This one is mechanical, so Exit254 rewrites the lines.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Move your project</h2>
+  <p>You need Node 20 or newer. The circuit compiler comes with it.</p>
+  <pre tabindex="0"><code>git clone https://github.com/safwaankira/exit254 && cd exit254
+npm install
+npm run demo
+
+node bin/exit254.js check ../your-project
+node bin/exit254.js move ../your-project --out ../your-project-moved</code></pre>
+  <h3>What a move does not do</h3>
+  <ul>
+    <li>It does not move Noir or RISC Zero proofs. They need a change in those tools first.</li>
+    <li>Old Merkle roots and commitments don't carry over. Start a fresh tree, or let people withdraw and deposit again.</li>
+    <li>The keys it makes are for testing. Real money needs a real trusted setup and a review.</li>
+    <li>BLS12-381 is stronger, not permanent. It buys time until proofs that survive quantum computers are practical.</li>
+  </ul>
+  <p><a href="https://github.com/safwaankira/exit254">Code on GitHub</a> <a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning">The Ethereum Foundation warning</a> <a href="https://www.openzeppelin.com/news/bn254-warning-what-to-do-next">OpenZeppelin's advice on BN254</a></p>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
