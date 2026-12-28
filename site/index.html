@@ -35,7 +35,7 @@
         <label><input type="radio" name="net" value="testnet"> Testnet</label>
       </fieldset>
     </form>
-    <p class="try"><button type="button" class="big" id="tryBad">Try a real contract</button> <span>or <button type="button" class="link" id="tryGood">one that was moved</button>, <button type="button" class="link" id="tryApp">a public app's code</button>, <button type="button" class="link" id="tryTrap">a circuit that can't move yet</button></span></p>
+    <p class="try"><button type="button" class="big" id="tryBad">Try a real contract</button> <span>or <button type="button" class="link" id="tryGood">one that was moved</button>, <button type="button" class="link" id="tryApp">a Circom app</button>, <button type="button" class="link" id="tryNoir">a Noir app</button>, <button type="button" class="link" id="tryTrap">a circuit that can't move yet</button></span></p>
   </div>
   <svg class="door" viewBox="0 0 240 300" aria-hidden="true">
     <path class="frame" d="M70 20h150v260H70z"/>
@@ -52,7 +52,7 @@
     <div class="door-card" id="before"><h3>On BN254</h3><p class="verdict">Not tried yet</p><p class="detail"></p></div>
     <div class="door-card" id="after"><h3>After the move</h3><p class="verdict">Not tried yet</p><p class="detail"></p></div>
   </div>
-  <p class="note">We can't break BN254. To show what a break would mean, we published the secret behind this test key, the part a broken curve would give away. Your browser builds the forged proof and asks a Stellar node what the contract would do, so nothing is sent. <a id="forgeTx" href="#forge">We sent one for real</a>, and it took 500 test XLM.</p>
+  <p class="note">We can't break BN254. To show what a break would mean, we published the secret behind this test key, the part a broken curve would give away. The moved copy has a new key whose secret we did not keep. A leaked secret would be just as bad on any curve, which is why real keys need a proper ceremony. Your browser builds the forged proof and asks a Stellar node what the contract would do, so nothing is sent. <a id="forgeTx" href="#forge">We sent one for real</a>, and it took 500 test XLM.</p>
 </section>
 
 <section>

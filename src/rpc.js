@@ -4,7 +4,7 @@ import { classify } from './wasm.js';
 
 export const RPC = {
   mainnet: ['https://mainnet.sorobanrpc.com', 'https://rpc.lightsail.network'],
-  testnet: ['https://soroban-testnet.stellar.org'],
+  testnet: ['https://soroban-testnet.stellar.org', 'https://soroban-rpc.testnet.stellar.gateway.fm', 'https://rpc.ankr.com/stellar_testnet_soroban'],
 };
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

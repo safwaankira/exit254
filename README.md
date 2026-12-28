@@ -8,7 +8,7 @@
 
 On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should be treated as insecure, even against ordinary computers. Stellar added BN254 to its contracts in January, and it is what Circom, Noir and RISC Zero proofs on Stellar use by default. OpenZeppelin says its own Stellar Confidential Token [uses BN254 and is being redesigned](https://www.openzeppelin.com/news/bn254-warning-what-to-do-next).
 
-**See the danger:** press [Forge a payment](https://safwaankira.github.io/exit254/#forge), or run `npx github:safwaankira/exit254 forge`. A Stellar testnet contract on BN254 pays a thief everything it holds. The moved copy refuses the same trick. We can't break BN254, so we published that test key's secret to stand in for a break.
+**See the danger:** press [Forge a payment](https://safwaankira.github.io/exit254/#forge), or run `npx github:safwaankira/exit254 forge`. A Stellar testnet contract on BN254 pays a thief everything it holds. The moved copy, with a new BLS12-381 key whose secret nobody kept, refuses. We can't break BN254, so we published the BN254 test key's secret to stand in for a break.
 
 **The proof it works:** we moved [AgentVault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd), a Stellar auction app we did not write, and ran its own tests. All 35 contract tests and all 12 prover tests pass before the move and after it.
 
@@ -54,7 +54,7 @@ Two copies of [Quiet Limit](examples/quiet-limit) are live on testnet. In both, 
 | BN254, [`CCL6HWLS...`](https://stellar.expert/explorer/testnet/contract/CCL6HWLSGJL6PJPF5EKKVWIBAZLSTOS5C2ZMH6624NEMLZQF5CT3KA7R) | Paid. We sent it once for real and it [took 500 test XLM](https://stellar.expert/explorer/testnet/tx/6de2e63b2b4610bdf398d1c8d315f5c83b6a8388e6fd7a620c294024cf9d8f13) |
 | BLS12-381, [`CCLVG3V3...`](https://stellar.expert/explorer/testnet/contract/CCLVG3V3YXBBZYSHC2JDFIEOLAV5TLY26LPXBYX22PL6PWRMKADV27IV) | Refused, `BadProof` |
 
-**What is real and what is a stand-in.** The contracts, the proof check and the payment are real. The break is not: nobody has published a way to break BN254. A Groth16 key hides a few secret numbers behind the curve, and anyone who works them out can prove anything. For the BN254 copy we chose those numbers and [published them](data/forge.json), so the page can do what an attacker with a break could do. The moved copy has an ordinary key whose secret we did not keep. Code: [`src/curve.js`](src/curve.js) builds the proof, [`src/attack.js`](src/attack.js) aims it, [`scripts/forge-demo.mjs`](scripts/forge-demo.mjs) set it up.
+**What is real and what is a stand-in.** The contracts, the proof check and the payment are real. The break is not: nobody has published a way to break BN254. A Groth16 key hides a few secret numbers behind the curve, and anyone who works them out can prove anything. For the BN254 copy we chose those numbers and [published them](data/forge.json), so the page can do what an attacker with a break could do. The moved copy has an ordinary key whose secret we did not keep, so the forgery has nothing to work with. This shows what a break costs, not that BLS12-381 forgives a leak: if a setup secret gets out, Groth16 fails on any curve. The same app paying an honest supplier is [below](#on-chain). Code: [`src/curve.js`](src/curve.js) builds the proof, [`src/attack.js`](src/attack.js) aims it, [`scripts/forge-demo.mjs`](scripts/forge-demo.mjs) set it up.
 
 ## Noir
 

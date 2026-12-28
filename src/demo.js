@@ -44,7 +44,7 @@ export async function demo({ green, red, amber, dim, bold }) {
       }
       const forged = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/forge.json')));
       const [old, moved] = [await attack(forged, forged.apps.before), await attack(forged, forged.apps.after)];
-      step(old.paid, `A forged proof takes ${xlm(old.amount)} XLM from a BN254 contract that allowed ${xlm(BigInt(forged.terms.limit))}`, 'simulated, with a test key whose secret we published');
+      step(old.paid, old.emptied ? 'The BN254 contract was already emptied for real, with its published secret' : `A forged proof takes ${xlm(old.amount)} XLM from a BN254 contract that allowed ${xlm(BigInt(forged.terms.limit))}`, 'simulated, with a test key whose secret we published');
       step(!moved.paid, 'The moved contract refuses the same forgery');
     } catch (e) { console.log(`  ${amber('SKIP')}  Could not reach testnet: ${e.message}`); }
     console.log(bad ? `\n  ${red(`${bad} step(s) failed.`)}\n` : `\n  ${green('Out.')} Try it on your own project: exit254 check <folder>\n`);

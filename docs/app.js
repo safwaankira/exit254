@@ -43,11 +43,11 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** One circuit: its verdict and the lines behind it, quoted. */
 function circuit(c, src) {
-  const MARK = { stop: ["Can't move yet", 'no'], movable: ['Can move', 'ok'], 'already-moved': ['Already out', 'ok'] };
+  const MARK = { stop: ["Can't move yet", 'no'], movable: ['Can move', 'ok'], clear: ['No BN254 lines', 'ok'], 'already-moved': ['Already out', 'ok'] };
   const blocked = c.findings.some((f) => f.level === 'stop' && !f.undefined);
   const [mark, cls] = c.via?.length ? MARK.stop : c.verdict === 'unknown' || (c.verdict === 'stop' && !blocked) ? ['Could not tell', ''] : MARK[c.verdict];
   const seen = c.findings.filter((f) => f.level === 'stop' || c.verdict !== 'stop'), why = Object.values(Object.groupBy(seen, (f) => (f.undefined ? 'undefined' : f.why))).sort((a, b) => !!a[0].undefined - !!b[0].undefined), show = why.slice(0, 3);
-  const li = el('li', {}, el('h3', {}, src.sample ? 'Example circuit' : src.pasted ? 'Your circuit' : c.template ?? c.main.split('/').pop(), ' ', el('b', { className: cls, textContent: mark })));
+  const li = el('li', {}, el('h3', {}, src.sample ? 'Example circuit' : src.pasted ? 'Your circuit' : c.template ?? (c.verdict === 'clear' || c.unread ? c.main : c.main.split('/').pop()), ' ', el('b', { className: cls, textContent: mark })));
   const quote = (f) => { const s = (src.files.get(f.file) ?? '').split('\n')[f.line - 1]?.trim() ?? ''; return s.length > 110 ? `${s.slice(0, 110)}...` : s; };
   const where = (f) => { const s = src.pasted ? `Line ${f.line}` : `${f.file.split('/').pop()} line ${f.line}`; return src.link ? el('a', { href: src.link(f.file, f.line), textContent: s }) : s; };
   for (const all of show) {
@@ -66,8 +66,8 @@ function circuit(c, src) {
 
 /** A project written in Noir. */
 function noirProject(src, packs, files) {
-  const stuck = packs.filter((n) => n.verdict === 'stop'), unread = packs.filter((n) => n.verdict === 'unknown'), list = [...stuck, ...unread, ...packs.filter((n) => n.verdict === 'clear')].map((n) => circuit({ ...n, verdict: n.verdict === 'clear' ? 'movable' : n.verdict, main: n.package === '.' ? 'This program' : n.package }, src));
-  say(stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : unread.length ? 'We could not read all of it' : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : unread.length ? 'This code imports packages from other projects. Check those too, because they may only work on BN254.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
+  const stuck = packs.filter((n) => n.verdict === 'stop'), unread = packs.filter((n) => n.verdict === 'unknown'), list = [...stuck, ...unread, ...packs.filter((n) => n.verdict === 'clear')].map((n) => circuit({ ...n, main: n.package === '.' ? 'This program' : n.package }, src));
+  say(stuck.length && packs.length === 1 ? 'This Noir code needs a change to leave' : stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : unread.length ? 'We could not read all of it' : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : unread.length ? 'This code imports packages from other projects. Check those too, because they may only work on BN254.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
   const out = [el('ul', { className: 'found' }, ...list.slice(0, 4))];
   if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See ${plural(list.length - 4, 'more package')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
   if (src.note) out.push(p(src.note));
@@ -166,6 +166,7 @@ $('#tryBad').onclick = () => run(mainnet.list.find((c) => c.verdict === 'exposed
 $('#tryGood').onclick = () => run(testnet.apps.find((a) => a.curve === 'bls12381').contract, 'testnet');
 const VAULT = apps.find((a) => a.repo === 'vwfest/agentvault');
 $('#tryApp').onclick = () => run(`https://github.com/${VAULT.repo}/tree/${VAULT.commit}`);
+$('#tryNoir').onclick = () => run('https://github.com/Alike001/aidshield-zk-stellar/tree/b95eb99fcc86086dfd6aa1722863904797bf0a93');
 $('#tryTrap').onclick = () => run(TRAP);
 
 /* The forged payment */
@@ -179,9 +180,10 @@ forgeBtn.onclick = async () => {
     show('busy', 'Asking Stellar', '');
     try {
       const r = await attack(forged, forged.apps[id]);
-      if (r.paid) show('paid', `Pays you ${xlm(r.amount)} XLM`, `Stellar testnet accepts the forged proof. The owner allowed ${xlm(BigInt(forged.terms.limit))} XLM, to a supplier.`);
-      else show('refused', 'Refused', 'The contract answers "BadProof". The secret behind this key was thrown away, and BLS12-381 keeps it from being worked out.');
-    } catch (e) { show('', 'No answer', e instanceof TypeError || e.name === 'TimeoutError' ? 'Could not reach Stellar testnet. Try again in a minute.' : e.message); }
+      if (r.emptied) show('paid', `Emptied`, `Someone used the published secret to empty this contract for real. When we did it, it paid out ${xlm(r.amount)} XLM.`);
+      else if (r.paid) show('paid', `Pays you ${xlm(r.amount)} XLM`, `Stellar testnet accepts the forged proof. The owner allowed ${xlm(BigInt(forged.terms.limit))} XLM, to a supplier.`);
+      else show('refused', 'Refused', 'The contract answers "BadProof". It has a new key on BLS12-381, and we kept no secret for it. The same forgery has nothing to work with.');
+    } catch (e) { show('', 'No answer', e.message); }
   }));
   $('#forge').dataset.done = true;
   forgeBtn.disabled = false; forgeBtn.textContent = 'Forge it again';

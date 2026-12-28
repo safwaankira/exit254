@@ -29,7 +29,7 @@
   {"repo":"shane2512/zkNexus","commit":"a7d45f1724bb07c0a3c3de6a3c55930f2e3caba3","programs":1,"blocked":1,"unread":0,"why":["Pedersen"]},
   {"repo":"lviffy/Obscura-ZK","commit":"607607e36df0bbb56e748433c14c7e319dbc79cc","programs":10,"blocked":4,"unread":0,"why":["BN254-only code","Pedersen","Poseidon","Poseidon2","vendored field constants"]},
   {"repo":"ELDEVODE/fydel","commit":"b3a3a90feed349439b4cb84ba3fe8941f48c4413","programs":3,"blocked":3,"unread":0,"why":["Poseidon2"]},
-  {"repo":"Lakshmikanth-3/aegis","commit":"4aa88dea00b08b68c3aae94a74d4870ac94bf9b6","programs":10,"blocked":4,"unread":0,"why":["Poseidon","Poseidon2"]},
+  {"repo":"Lakshmikanth-3/aegis","commit":"4aa88dea00b08b68c3aae94a74d4870ac94bf9b6","programs":10,"blocked":4,"unread":0,"why":["BN254-only code","Poseidon","Poseidon2","vendored field constants"]},
   {"repo":"Marshal-AM/zklaim","commit":"0c11151f7dbc2f71c84c969b13fcac1de8fcd693","programs":6,"blocked":5,"unread":0,"why":["Pedersen","Poseidon2","vendored field constants"]},
   {"repo":"fozagtx/yenshia","commit":"3914b89c5e705f26e00fabba2deced627b302b6e","programs":1,"blocked":1,"unread":0,"why":["Pedersen"]},
   {"repo":"supreme2580/sift","commit":"fca2be787adfc8655f8644be45c87302b0640e95","programs":1,"blocked":1,"unread":0,"why":["Pedersen"]},

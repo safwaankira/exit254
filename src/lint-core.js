@@ -220,6 +220,7 @@ export const NOT_A_POINT = /sig|ed25519|secp256|pub_?key|public_?key|sha512|dige
 const CODE_RULES = [
   ['.rs', /\bcrypto::bn254\b|\bBn254(?:Fr|Fp|G1Affine|G2Affine)?\b|\.bn254\(\)|\bBN254_\w+/g, 'BN254 in the contract', 'Use the bls12_381 types and calls.'],
   ['.rs', /\bBytesN<(?:64|128)>|\[(?:u8|0u8|0); (?:64|128)\]/g, 'BN254 point size', 'BLS12-381 points are 96 and 192 bytes.', /bn254/i],
+  ['.rs', /\bultrahonk_soroban_verifier\b|\bUltraHonk\w*Verifier\b/g, 'Noir verifier on BN254', 'It checks UltraHonk proofs, which are made on BN254. A Noir proof on BLS12-381 needs a Groth16 verifier, such as contracts/verifier.'],
   ['.rs', /0x30,\s*0x64,\s*0x4e,\s*0x72|0x72,\s*0x4e,\s*0x64,\s*0x30|30644e72_?e131a029|21888242871839275222246405745257275088/gi, 'BN254 modulus', 'Range check against the wrong field size.'],
   ['.js', /['"]circomlibjs['"]/g, 'circomlibjs', 'Hashes with BN254 constants. Use the hash that ships with Exit254.'],
   ['.js', /['"`](?:bn128|bn254|alt_bn128)['"`]/gi, 'curve name', 'Ask the prover for bls12381.'],
@@ -261,7 +262,11 @@ const NOIR_RULES = [
 
 /** Noir code, one entry for each package. Test functions don't count. */
 export function lintNoir(disk) {
-  const homes = disk.list(['Nargo.toml']).filter((f) => /\btype\s*=/.test(disk.read(f))).map((f) => f.slice(0, -'Nargo.toml'.length)).sort((a, b) => b.length - a.length);
+  const all = disk.all ?? disk.list, asked = new Set(disk.list(['.nr'])), sources = all(['.nr']);
+  if (!asked.size) return [];
+  const homes = all(['Nargo.toml']).filter((f) => /^\s*\[package\]/m.test(disk.read(f))).map((f) => f.slice(0, -'Nargo.toml'.length)).sort((a, b) => b.length - a.length);
+  // Noir files outside any package still get read, as one package of their own.
+  const stray = '\0', homeOf = (file) => homes.find((h) => file.startsWith(h)) ?? stray;
   // What each package imports: a folder in this project, or somewhere we can't read.
   const needs = new Map(homes.map((h) => {
     const [, block = ''] = disk.read(`${h}Nargo.toml`).replace(/#[^\n]*/g, '').match(/^\s*\[dependencies\]([\s\S]*?)(?=^\s*\[|$(?![\s\S]))/m) ?? [];
@@ -270,11 +275,14 @@ export function lintNoir(disk) {
       return { name, home: homes.includes(home) ? home : undefined };
     })];
   }));
-  const packs = new Map(homes.map((h) => [h, { package: inside(disk.root, h).replace(/\/$/, '') || '.', type: disk.read(`${h}Nargo.toml`).match(/\btype\s*=\s*"(\w+)"/)?.[1], files: 0, findings: [] }]));
-  for (const file of disk.list(['.nr'])) {
-    const pack = packs.get(homes.find((h) => file.startsWith(h)));
-    if (!pack || disk.read(file).length > 2_000_000) continue;
+  needs.set(stray, []);
+  const packs = new Map([...homes, stray].map((h) => [h, h === stray ? { package: 'Files outside a package', files: 0, findings: [] } : { package: inside(disk.root, h).replace(/\/$/, '') || '.', type: disk.read(`${h}Nargo.toml`).match(/\btype\s*=\s*"(\w+)"/)?.[1] ?? 'bin', files: 0, findings: [] }]));
+  for (const file of sources) {
+    const home = homeOf(file), pack = packs.get(home);
+    if (home === stray && !asked.has(file)) continue;
+    if (disk.read(file).length > 2_000_000) continue;
     pack.files++;
+    if (asked.has(file)) pack.asked = true;
     let s = strip(disk.read(file));
     for (const m of [...s.matchAll(/#\[test\b[^\n]*\][^{]*\{/g)].reverse()) {
       let i = m.index + m[0].length, depth = 1;
@@ -290,14 +298,14 @@ export function lintNoir(disk) {
       const spots = [...s.matchAll(re)].filter((m) => !/^\s*(?:pub(?:\(crate\))?\s+)?mod\b/.test(s.slice(s.lastIndexOf('\n', m.index) + 1)));
       if (spots.length) add(level, spots[0].index, what, why, fix, new Set(spots.map((m) => lineOf(s, m.index))).size);
     }
-    const nums = bigNumbers(s), bls = nums.some((n) => n.v > Q_BN254 && n.v < R_BLS), old = nums.filter((n) => n.v >= 2n ** 200n && n.v < R_BN254);
+    const nums = bigNumbers(s), bls = nums.some((n) => n.v > Q_BN254 && n.v <= R_BLS), old = nums.filter((n) => n.v >= 2n ** 200n && n.v < R_BN254);
     const size = nums.find((n) => [R_BN254, R_BN254 - 1n, Q_BN254, (R_BN254 - 1n) / 2n].includes(n.v));
-    if (size) add('stop', size.at, 'BN254 modulus', 'The size of the BN254 field is written into the program.', 'Find out what the number protects, then use the BLS12-381 field size.');
+    if (size && !nums.some((n) => n.v === R_BLS)) add('stop', size.at, 'BN254 modulus', 'The size of the BN254 field is written into the program.', 'Find out what the number protects, then use the BLS12-381 field size.');
     else if (!bls && old.length >= TABLE) add('stop', old[0].at, `${old.length} vendored field constants`, 'They all fit BN254, so this looks like a hash built for BN254.', 'Use a hash with BLS12-381 constants.');
     else if (!bls && old.length) add('look', old[0].at, `${old.length} large constant${old.length > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again after the move.');
   }
   // A package is only clear when everything it imports was read and is clear too.
-  return [...packs].filter(([, p]) => p.files).reverse().map(([h, p]) => {
+  return [...packs].filter(([h, p]) => p.asked && (h !== stray || !homes.length || p.findings.some((f) => f.level === 'stop'))).reverse().map(([h, { asked: _, ...p }]) => {
     const seen = new Set([h]), unread = new Set(), via = [];
     for (const at of seen) for (const n of needs.get(at)) {
       if (!n.home) unread.add(n.name);

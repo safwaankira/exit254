@@ -5,8 +5,8 @@ import { CURVES } from './curve.js';
 const { p } = CURVES.bls12381;
 /** 64-byte words, each a 48-byte number behind 16 zero bytes. */
 function numbers(hex) {
-  const out = hex.replace(/^0x/, '').match(/.{128}/g);
-  if (out.some((w) => !/^0{32}/.test(w))) throw new Error('Not an EIP-2537 point.');
+  const h = String(hex).replace(/^0x/, ''), out = h.match(/[0-9a-fA-F]{128}/g) ?? [];
+  if (!h || out.length * 128 !== h.length || out.some((w) => !/^0{32}/.test(w))) throw new Error('Not an EIP-2537 point.');
   return out.map((w) => BigInt(`0x${w}`));
 }
 const bytes = (n) => n.toString(16).padStart(96, '0');

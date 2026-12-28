@@ -32,4 +32,13 @@ export function circomlibNames() {
   return (names ??= templateNames(lib.list(['.circom']).map((f) => [f.slice(lib.root.length + 1), lib.read(f)])));
 }
 
-export const lintRepo = (root) => lintProject(folder(root), circomlibNames());
+/** A folder, or one .circom or .nr file. Noir code is read with the package around it. */
+export function lintRepo(root) {
+  let at = path.resolve(root);
+  const one = fs.statSync(at).isFile() ? slash(at) : '';
+  if (one) at = path.dirname(at);
+  if (one.endsWith('.circom')) return lintProject({ ...folder(at), list: (ends) => (ends.includes('.circom') ? [one] : []) }, circomlibNames());
+  const noir = one.endsWith('.nr') || (walk(at, ['.nr']).length && !walk(at, ['Nargo.toml']).length);
+  if (noir) for (let up = at; up !== path.dirname(up); up = path.dirname(up)) if (fs.existsSync(path.join(up, 'Nargo.toml'))) { at = up; break; }
+  return lintProject(folder(at), circomlibNames());
+}

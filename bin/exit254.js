@@ -12,7 +12,7 @@ ${green('EXIT254')}  Get a Stellar ZK app off BN254.
 
   exit254 check <contract ID>       is this live contract exposed?   [--testnet]
   exit254 check <file.wasm>         is this build exposed?
-  exit254 check <project folder>    which lines are tied to BN254?
+  exit254 check <project folder>    which lines are tied to BN254? A .circom or .nr file works too
   exit254 move  <project folder>    rebuild it on BLS12-381          [--out DIR]
                                     [--circuit NAME --input FILE]    prove it too
   exit254 noir  <folder>            get a Noir proof onto Stellar without BN254   [--out DIR]
@@ -70,7 +70,7 @@ async function check() {
     r = await checkContract(what, net);
     if (!json) printContract(r);
   } else if (!fs.existsSync(what)) throw new Error(`"${what}" is not a contract ID, a file or a folder here.`);
-  else if (fs.statSync(what).isFile()) {
+  else if (fs.statSync(what).isFile() && !/\.(circom|nr)$/.test(what)) {
     r = { file: what, ...classify(fs.readFileSync(what)) };
     r.reason = { exposed: 'It checks BN254 proofs.', uses: 'It does BN254 arithmetic but checks no proofs with it.', clear: 'No BN254 call in this file. Contracts it calls are not checked.' }[r.verdict];
     if (!json) printContract(r);
@@ -85,7 +85,7 @@ async function check() {
       console.log();
       if (!r.circuits.length && !r.noir.length) console.log('  No Circom or Noir circuits found.');
       for (const c of r.circuits) console.log(row(c));
-      for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, clear: SIGN.movable }[p.verdict]()}  ${p.package} (Noir)${p.via.length ? dim(`  uses ${p.via.join(', ')}`) : p.verdict === 'unknown' ? dim(`  imports ${p.unread.join(', ')}, which is not in this project`) : ''}`);
+      for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, clear: () => green('NO BN254') }[p.verdict]()}  ${p.package} (Noir)${p.via.length ? dim(`  uses ${p.via.join(', ')}`) : p.verdict === 'unknown' ? dim(`  imports ${p.unread.join(', ')}, which is not in this project`) : ''}`);
       printFindings(noir, 'stop', 'Noir code that only works on BN254', red);
       printFindings(noir, 'look', 'Noir code to check yourself', amber);
       if (r.noir.length) console.log(dim('\n  Noir proves on BN254 unless you build it another way. See "Noir" in the README.'));
@@ -151,7 +151,8 @@ async function noirCmd() {
   file(out, 'vk.json', key); file(out, 'proof.json', p.proof); file(out, 'signals.json', p.signals);
   const s = forSnarkjs(key, p);
   file(check, 'vk.json', s.vk); file(check, 'proof.json', s.proof); file(check, 'public.json', s.public);
-  const ok = verifyLocal(path.join(check, 'vk.json'), check), wasm = path.join(path.relative('.', path.join(import.meta.dirname, '..')) || '.', 'wasm', 'exit254_verifier.wasm');
+  const ok = verifyLocal(path.join(check, 'vk.json'), check), wasm = path.join(out, 'verifier.wasm');
+  fs.copyFileSync(path.join(import.meta.dirname, '..', 'wasm', 'exit254_verifier.wasm'), wasm);
   console.log(`\n  ${ok ? green('PROOF OK') : red('PROOF BAD')}  ${p.signals.length} public input${p.signals.length === 1 ? '' : 's'}, checked by snarkjs in Stellar's byte order`);
   if (!ok) { process.exitCode = 1; return; }
   console.log(`\n  Deploy the verifier with this key, then check the proof on Stellar:
@@ -173,7 +174,7 @@ try {
     console.log(`\n  The owner allowed a supplier ${xlm(BigInt(demo.terms.limit))} XLM. A thief asks for everything, with a forged proof.\n`);
     for (const [name, app] of Object.entries(demo.apps)) {
       const r = await attack(demo, app);
-      console.log(`  ${r.paid ? red('PAID   ') : green('REFUSED')}  ${name === 'before' ? 'BN254    ' : 'BLS12-381'}  ${r.paid ? `${xlm(r.amount)} XLM to the thief` : 'error 2, BadProof'}`);
+      console.log(`  ${r.paid ? red('PAID   ') : green('REFUSED')}  ${name === 'before' ? 'BN254    ' : 'BLS12-381'}  ${r.emptied ? 'someone already emptied it for real' : r.paid ? `${xlm(r.amount)} XLM to the thief` : 'error 2, BadProof'}`);
       console.log(dim(`                      ${app.contract}`));
     }
     console.log(dim('\n  Simulated on Stellar testnet, nothing was sent. We cannot break BN254: this test key\'s secret is\n  published in data/forge.json, to stand in for one an attacker had worked out.\n'));

@@ -23,12 +23,18 @@ const disk = (files) => ({
   exists: (f) => files.has(f),
 });
 
+const isNoir = (text) => !/\b(template|component|pragma\s+circom)\b/.test(strip(text)) && /\bfn\s+\w+|\bstd::|\buse\s+\w+::/.test(strip(text));
+
 export function pasted(text) {
   let note;
+  if (isNoir(text)) {
+    const files = new Map([['Nargo.toml', '[package]\nname = "pasted"\n'], ['src/main.nr', text]]);
+    return { files, disk: disk(files), pasted: true };
+  }
   const sample = text === TRAP;
   if (!/^\s*component\s+main\b/m.test(strip(text))) {
     const last = blocks(strip(text)).at(-1);
-    if (!last) throw new Error('That does not look like a Circom circuit. Paste a template, a GitHub link or a contract ID.');
+    if (!last) throw new Error('That does not look like Circom or Noir code. Paste a circuit, a GitHub link or a contract ID.');
     note = `There is no "component main" here, so this checks the last template, ${last.name}.`;
     text += `\ncomponent main = ${last.name}();`;
   }
@@ -58,9 +64,13 @@ async function listFiles(owner, repo, ref) {
 /** Reads only the circuits, Noir programs and Rust files of a public repo. No key, no server of ours. */
 export async function fromGitHub(text) {
   const [, owner, repo, , asked = 'HEAD', part = ''] = text.match(REPO) ?? [...text.match(SHORT)];
-  const sub = part.replace(/\/$/, ''), inPart = (f) => !sub || f === sub || f.startsWith(`${sub}/`);
+  let sub = part.replace(/\/$/, '');
+  const inPart = (f) => !sub || f === sub || f.startsWith(`${sub}/`);
   const { ref, truncated, files: all } = await listFiles(owner, repo, asked);
   if (!all.some((f) => inPart(f.path))) throw new Error('That project has no such file or folder. Check the link.');
+  // A link into a Noir package means the whole package.
+  const homes = all.filter((f) => /(^|\/)Nargo\.toml$/.test(f.path)).map((f) => f.path.slice(0, -11)).filter((h) => !h || sub === h || sub.startsWith(`${h}/`)).sort((a, b) => b.length - a.length);
+  if (sub && homes.length && all.some((f) => f.path.endsWith('.nr') && inPart(f.path)) && !all.some((f) => f.path.endsWith('Nargo.toml') && inPart(f.path))) sub = homes[0];
   const want = all.filter((f) => /(\.(circom|rs|nr)|Nargo\.toml)$/.test(f.path) && f.size < 2_000_000 && !/(^|\/)(node_modules|target|dist|build)\//.test(f.path))
     .sort((a, b) => a.path.endsWith('.rs') - b.path.endsWith('.rs'));
   const files = new Map(), read = async (path) => {
@@ -79,7 +89,7 @@ export async function fromGitHub(text) {
   const d = disk(files);
   return {
     files,
-    disk: { ...d, list: (endings) => d.list(endings).filter(inPart) },
+    disk: { ...d, all: d.list, list: (endings) => d.list(endings).filter(inPart) },
     note: !sub.endsWith('.circom') && (truncated || want.length > LIMIT) ? `This project is large, so only its first ${files.size} circuit and contract files were read.` : undefined,
     link: (f, line) => `https://github.com/${owner}/${repo}/blob/${ref}/${f}#L${line}`,
   };

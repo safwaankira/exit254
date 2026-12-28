@@ -292,3 +292,33 @@ test('Noir: the linter marks what is tied to BN254, and not a project\'s own rep
   assert.deepEqual(Object.fromEntries(lintRepo(d).noir.map((p) => [p.package, p.verdict])), { app: 'stop', keys: 'stop', far: 'unknown' });
   assert.equal(lint('fn main(x: Field) {}\n#[test]\nfn t() { let p = std::hash::pedersen_hash([1]); }\n// std::hash::pedersen_hash').verdict, 'clear');
 });
+
+test('Noir: single files, src folders, packages without a type and pasted code are all read', async () => {
+  const bad = 'fn main(x: Field) { let h = std::hash::poseidon2_permutation([x, 0, 0, 0], 4); }', d = project({ 'app/Nargo.toml': '[package]\nname = "edge"\n', 'app/src/main.nr': bad, 'loose/x.nr': bad });
+  for (const at of ['', 'app', 'app/src', 'app/src/main.nr', 'loose', 'loose/x.nr']) assert.ok(lintRepo(path.join(d, at)).noir.some((p) => p.verdict === 'stop'), at || 'whole project');
+  const { pasted } = await import('../docs/source.js'), { lintProject } = await import('../src/lint-core.js');
+  assert.equal(lintProject(pasted(bad).disk, new Map()).noir[0].verdict, 'stop');
+  const both = project({ 'Nargo.toml': '[package]\nname = "both"\n', 'src/main.nr': `#[field(${R_BN254})]\nfn a() {}\n#[field(${R_BLS})]\nfn a() {}\nfn main() {}` });
+  assert.equal(lintRepo(both).noir[0].verdict, 'clear');
+});
+
+test('checker: a contract that checks Noir proofs is named', () => {
+  const r = lintRepo(project({ 'src/lib.rs': 'use ultrahonk_soroban_verifier::UltraHonkVerifier;' }));
+  assert.equal(r.code[0].what, 'Noir verifier on BN254');
+});
+
+test('Noir: a damaged key or proof is refused with a plain message', async () => {
+  const { proofFromNbls } = await import('../src/noir.js');
+  for (const proof of ['0x', '0x12', 'zz', `0x${'f'.repeat(1024)}`]) assert.throws(() => proofFromNbls({ proof, public_inputs: [] }), /Not an EIP-2537 point/);
+});
+
+test('simulate: asks the next node when one is down, and says so when none answer', async () => {
+  const { simulate } = await import('../src/simulate.js'), demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/forge.json'))), real = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => { if (!calls++) throw new TypeError('down'); return { json: async () => ({ result: { error: 'HostError: Error(Contract, #2)', latestLedger: 7 } }) }; };
+    assert.deepEqual([(await simulate('testnet', demo.thief, demo.token, 'x', [])).code, calls], [2, 2]);
+    globalThis.fetch = async () => { throw new TypeError('down'); };
+    await assert.rejects(simulate('testnet', demo.thief, demo.token, 'x', []), /Could not reach/);
+  } finally { globalThis.fetch = real; }
+});

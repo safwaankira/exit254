@@ -41,16 +41,20 @@ const envelope = (from, contract, fn, args) => [
 /** { ok, code } where code is the contract's own error number, or { ok, result } with the raw return value. */
 export async function simulate(network, from, contract, fn, args) {
   const transaction = btoa(String.fromCharCode(...envelope(from, contract, fn, args)));
+  let last;
   for (const url of RPC[network]) {
-    const r = await fetch(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params: { transaction } }),
-    }).then((x) => x.json());
-    if (r.error) throw new Error(r.error.message);
-    const { error, results, latestLedger } = r.result;
-    if (error) return { ok: false, code: +(error.match(/Error\(Contract, #(\d+)\)/)?.[1] ?? 0), error, ledger: latestLedger };
-    return { ok: true, result: Uint8Array.from(atob(results[0].xdr), (c) => c.charCodeAt(0)), ledger: latestLedger };
+    try {
+      const r = await fetch(url, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params: { transaction } }),
+      }).then((x) => x.json());
+      if (r.error) throw new Error(r.error.message);
+      const { error, results, latestLedger } = r.result;
+      if (error) return { ok: false, code: +(error.match(/Error\(Contract, #(\d+)\)/)?.[1] ?? 0), error, ledger: latestLedger };
+      return { ok: true, result: Uint8Array.from(atob(results[0].xdr), (c) => c.charCodeAt(0)), ledger: latestLedger };
+    } catch (e) { last = e; }
   }
+  throw new Error(`Could not reach the Stellar ${network}. Try again in a minute.`, { cause: last });
 }
 
 /** Reads an i128 return value. */
