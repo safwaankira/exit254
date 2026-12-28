@@ -61,14 +61,18 @@ export function snarkjs(...args) {
 
 /** A throwaway trusted setup. Good for testing, never for money. */
 export function testSetup(r1cs, constraints, curve, outDir) {
-  const pow = Math.max(8, Math.ceil(Math.log2(constraints + 64)));
-  const tau = path.join(CACHE, `test-${curve}-${pow}.ptau`);
   fs.mkdirSync(CACHE, { recursive: true });
+  const need = Math.max(8, Math.ceil(Math.log2(constraints + 64)));
+  const file = (pow) => path.join(CACHE, `test-${curve}-${pow}.ptau`);
+  // A setup made for a bigger circuit also fits a smaller one.
+  const pow = Array.from({ length: 21 - need }, (_, i) => need + i).find((n) => fs.existsSync(file(n))) ?? need;
+  const tau = file(pow);
   if (!fs.existsSync(tau)) {
-    const a = `${tau}.a`, b = `${tau}.b`;
+    const a = `${tau}.a`, b = `${tau}.b`, c = `${tau}.c`;
     snarkjs('powersoftau', 'new', SNARK[curve], pow, a);
     snarkjs('powersoftau', 'contribute', a, b, `-e=${Math.random()}`);
-    snarkjs('powersoftau', 'prepare', 'phase2', b, tau);
+    snarkjs('powersoftau', 'prepare', 'phase2', b, c);
+    fs.renameSync(c, tau);
     fs.rmSync(a); fs.rmSync(b);
   }
   const z0 = path.join(outDir, 'k0.zkey'), zkey = path.join(outDir, 'test.zkey'), vk = path.join(outDir, 'vk.json');
