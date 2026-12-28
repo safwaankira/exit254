@@ -4,6 +4,8 @@
 
 [Live checker](https://safwaankira.github.io/exit254/): paste a contract ID, a GitHub link or a circuit. No wallet, no login.
 
+**Built during Stellar Hacks: Full Orbit.** All the code in this repo was written during the event, and there was no earlier version. The libraries we build on are listed under [Credits](#built-for-stellar-hacks-full-orbit).
+
 ![The checker after finding an exposed contract](site/lights-out.png)
 
 On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should be treated as insecure, even against ordinary computers. Stellar added BN254 to its contracts in January, and it is what Circom, Noir and RISC Zero proofs on Stellar use by default. OpenZeppelin says its own Stellar Confidential Token [uses BN254 and is being redesigned](https://www.openzeppelin.com/news/bn254-warning-what-to-do-next).
