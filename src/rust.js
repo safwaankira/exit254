@@ -50,8 +50,8 @@ export function leftovers(before, after) {
   return strip(after).split('\n').flatMap((l, i) => LEFT.filter(([re]) => re.test(l)).slice(0, 1).map(([, why]) => ({ line: i + 1, why })));
 }
 
-// UltraHonk, Noir's own proof type, is only made on BN254. Rewriting its verifier would give one that checks nothing real.
-const HONK = /ultrahonk|sumcheck|shplemini/i;
+// UltraHonk (Noir) and RISC Zero proofs are only made on BN254. Rewriting their verifiers would give ones that check nothing real.
+const HONK = /ultrahonk|sumcheck|shplemini|risc[_-]?0|risc_?zero/i;
 
 export function moveContracts(root, out) {
   const changed = [];

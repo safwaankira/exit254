@@ -192,7 +192,7 @@ forgeBtn.onclick = async () => {
 
 /* Noir apps, moved */
 const total = (k) => noirApps.reduce((n, a) => n + a[k], 0), built = noirMoves.build.filter((b) => b.result === 'compiles');
-$('#noirLead').textContent = `We read ${total('programs')} Noir programs in ${noirApps.length} public Stellar apps. ${total('moves') + total('blocked')} are tied to BN254. In ${total('moves')} of them the only thing in the way is a hash, and Exit254 swaps it. ${built.length} of those then compile on BLS12-381.`;
+$('#noirLead').textContent = `We read ${total('programs')} Noir programs in ${noirApps.length} public Stellar apps. ${total('moves') + total('blocked')} or more are tied to BN254. In ${total('moves')} of them the only thing in the way is a hash, and Exit254 swaps it. ${built.length} of those then compile on BLS12-381.`;
 $('#noirRuns tbody').append(...noirMoves.proofs.map((r) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: `https://github.com/${r.repo}/tree/${r.commit}/${r.program}`, textContent: r.repo.split('/')[1] })), el('td', { textContent: r.rule }), el('td', {}, el('a', { href: `https://stellar.expert/explorer/testnet/tx/${r.tx}`, textContent: 'accepted' })), el('td', { textContent: 'no proof' }))));
 
 /* The wall: 6,650 programs */

@@ -60,11 +60,11 @@ Two copies of [Quiet Limit](examples/quiet-limit) are live on testnet. In both, 
 
 Noir proves on BN254, and so do the Noir verifiers on Stellar. [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381), a separate project, builds Noir programs on BLS12-381, for Ethereum. Exit254 does the parts on both sides of it:
 
-1. `exit254 move <project>` swaps Noir's built-in Poseidon2 for a [BLS12-381 one](noir/exit254_poseidon2/src/lib.nr) with the same calls. Anything else tied to BN254, such as Pedersen or Grumpkin points, is marked for you to change.
+1. `exit254 move <project>` swaps Poseidon2, the usual Noir hash, for a [BLS12-381 one](noir/exit254_poseidon2/src/lib.nr) with the same calls. Anything else tied to BN254, such as Pedersen or Grumpkin points, is marked for you to change.
 2. You build the result with nbls.
 3. `exit254 noir <nbls output>` turns the key and proof into Stellar's byte order, checks them with snarkjs, and prints the two commands that deploy the verifier and check the proof on chain.
 
-**On real apps.** We read 149 Noir programs in 40 public Stellar apps, the most recently updated ones we found on GitHub. 116 programs, in 36 apps, are tied to BN254. In 67 of them, from 20 apps, the hash is the only thing in the way. After the move, 58 of those 67 compile on BLS12-381. The other 9 use a type that Noir 1.0 dropped (7), or were too big for our test machine (2) ([every result](data/noir-moves.json)).
+**On real apps.** We read 149 Noir programs in 40 public Stellar apps, the most recently updated ones we found on GitHub. At least 117 programs, in 36 apps, are tied to BN254. In 67 of them, from 20 apps, the hash is the only thing in the way. After the move, 58 of those 67 compile on BLS12-381. The other 9 use a type that Noir 1.0 dropped (7), or were too big for our test machine (2) ([every result](data/noir-moves.json)).
 
 For one program from each of 8 apps we wrote an honest input and one that breaks its main rule:
 

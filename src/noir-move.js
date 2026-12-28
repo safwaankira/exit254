@@ -13,12 +13,15 @@ export function moveNoir(root, out, packages) {
   const homes = walk(root, ['Nargo.toml']).map((f) => path.dirname(f)).sort((a, b) => b.length - a.length);
   const copy = (f, text) => { const to = path.join(out, path.relative(root, f)); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, text ?? fs.readFileSync(f)); };
   for (const f of walk(root, ['.nr'])) {
-    const src = fs.readFileSync(f, 'utf8'), hash = swapPoseidon2(src);
+    const src = fs.readFileSync(f, 'utf8'), home = homes.find((h) => f.startsWith(h + path.sep));
+    // A project's own copy of the Poseidon library stays as it is. Programs stop using it instead.
+    if (home && /^\s*name\s*=\s*"poseidon"/m.test(fs.readFileSync(path.join(home, 'Nargo.toml'), 'utf8'))) { copy(f); continue; }
+    const hash = swapPoseidon2(src);
     // Noir 1.0 dropped the "dep::" in front of package names. nbls needs 1.0.
     const next = (hash ?? src).replace(/(?<!::)\bdep::(?=\w)/g, '');
     copy(f, next);
     if (next === src) continue;
-    if (hash) touched.add(homes.find((h) => f.startsWith(h + path.sep)));
+    if (hash) touched.add(home);
     const old = src.split('\n');
     changed.push({ file: path.relative(root, f).replaceAll(path.sep, '/'), lines: next.split('\n').filter((l, i) => l !== old[i]).length });
   }

@@ -307,6 +307,23 @@ test('checker: a contract that checks Noir proofs is named', () => {
   assert.equal(r.code[0].what, 'Noir verifier on BN254');
 });
 
+test('Noir: ways of reaching Poseidon2 that we do not swap are stopped, never cleared', () => {
+  const at = (src) => lintRepo(project({ 'Nargo.toml': '[package]\nname = "a"\n', 'src/main.nr': src })).noir[0].verdict;
+  assert.equal(at('use std::hash::Poseidon2Hasher;\nfn main() {}'), 'stop');
+  assert.equal(at('use std::hash;\nfn main(x: Field) { let a = hash::poseidon2_permutation([x, 0, 0, 0], 4); }'), 'stop');
+  assert.equal(at('use std::hash::poseidon2_permutation as p2;\nfn main(x: Field) { let a = p2([x, 0, 0, 0]); }'), 'stop');
+  assert.equal(at('fn main() { bb::verify_ultrahonk_proof(); }'), 'stop');
+});
+
+test('move: leaves RISC Zero verifiers and 64-byte keys alone', async () => {
+  const { move } = await import('../src/move.js'), out = tmp();
+  const files = { 'vendor/risc0-verifier/src/lib.rs': 'use soroban_sdk::crypto::bn254::Bn254G1Affine;\n', 'src/test.rs': 'use soroban_sdk::crypto::bn254::Bn254G1Affine;\nfn replacement_key(e: &Env) -> BytesN<64> { todo!() }\n' };
+  move(project({ ...files, 'Nargo.toml': '[package]\nname = "a"\n', 'src/main.nr': 'fn main() {}' }), out);
+  const read = (f) => fs.readFileSync(path.join(out, 'project', f), 'utf8');
+  assert.equal(read('vendor/risc0-verifier/src/lib.rs'), files['vendor/risc0-verifier/src/lib.rs']);
+  assert.match(read('src/test.rs'), /bls12_381[\s\S]*replacement_key\(e: &Env\) -> BytesN<64>/);
+});
+
 test('Noir: a damaged key or proof is refused with a plain message', async () => {
   const { proofFromNbls } = await import('../src/noir.js');
   for (const proof of ['0x', '0x12', 'zz', `0x${'f'.repeat(1024)}`]) assert.throws(() => proofFromNbls({ proof, public_inputs: [] }), /Not an EIP-2537 point/);

@@ -127,7 +127,7 @@ async function moveCmd() {
     for (const f of r.noirFiles) console.log(`    ${f.file}  ${dim(`${f.lines} line${f.lines === 1 ? '' : 's'}`)}`);
     console.log(dim('    Build them with nbls, then run exit254 noir on its output. See "Noir" in the README.'));
   }
-  if (r.contracts.honk) console.log(`\n  ${amber('Left as it was')}\n    ${r.contracts.honk.length} Rust file${r.contracts.honk.length === 1 ? ' checks' : 's check'} UltraHonk proofs, which only exist on BN254. Use the Groth16 verifier in contracts/verifier.`);
+  if (r.contracts.honk) console.log(`\n  ${amber('Left as it was')}\n    ${r.contracts.honk.length} Rust file${r.contracts.honk.length === 1 ? ' checks' : 's check'} UltraHonk or RISC Zero proofs, which only exist on BN254. A moved Noir app needs the Groth16 verifier in contracts/verifier.`);
   if (r.contracts.length) {
     console.log(`\n  ${green('Contract files rewritten')}`);
     for (const c of r.contracts) {

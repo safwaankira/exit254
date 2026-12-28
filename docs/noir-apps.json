@@ -11,7 +11,7 @@
   {"repo":"stellar-registry/perch","commit":"7c635e8f9c29a63550817136023e20fb62de651f","programs":2,"moves":2,"blocked":0,"unread":0,"why":["BN254-only code","Poseidon","Poseidon2","vendored field constants"]},
   {"repo":"Micopay/micopay-protocol","commit":"2e21a27cd583b28f9c6374a3a7e2792c6d11d01d","programs":1,"moves":0,"blocked":1,"unread":0,"why":["Pedersen"]},
   {"repo":"Hel-Phone/HelPhone","commit":"dc05c0b0313080e5c86daa0b3aab71019a48e817","programs":4,"moves":0,"blocked":3,"unread":0,"why":["Poseidon2","a proof inside the proof","curve signature"]},
-  {"repo":"Errorist79/zkPoR","commit":"5ec1cd7b7d9dbba40c5818adaf57356b22e0638b","programs":6,"moves":3,"blocked":0,"unread":2,"why":["Poseidon2"]},
+  {"repo":"Errorist79/zkPoR","commit":"5ec1cd7b7d9dbba40c5818adaf57356b22e0638b","programs":6,"moves":3,"blocked":1,"unread":1,"why":["Poseidon2","a proof inside the proof"]},
   {"repo":"chigozzdevv/PNLX","commit":"a41565b948940a825b8de801b696cb92715790b8","programs":15,"moves":12,"blocked":0,"unread":0,"why":["Poseidon2"]},
   {"repo":"tomerweller/soribium","commit":"084117d88912a62254c01c629ecd079a3f0e15d7","programs":8,"moves":1,"blocked":7,"unread":0,"why":["Grumpkin points","Poseidon2","a proof inside the proof","curve signature","vendored field constants"]},
   {"repo":"Toji254/zkproof","commit":"3a3500e33fef8fa4feb54d3321b23bf1ae6b0cfd","programs":1,"moves":0,"blocked":1,"unread":0,"why":["Poseidon"]},

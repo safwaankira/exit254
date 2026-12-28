@@ -215,7 +215,7 @@ function verdict(c) {
 }
 
 // 64 bytes is also the size of an ordinary signature, and those must not grow.
-export const NOT_A_POINT = /sig|ed25519|secp256|pub_?key|public_?key|sha512|digest/i;
+export const NOT_A_POINT = /(?<!verif(?:ication|ying)_|proving_)key\s*[(:]|sig|ed25519|secp256|pub_?key|public_?key|sha512|digest/i;
 
 const CODE_RULES = [
   ['.rs', /\bcrypto::bn254\b|\bBn254(?:Fr|Fp|G1Affine|G2Affine)?\b|\.bn254\(\)|\bBN254_\w+/g, 'BN254 in the contract', 'Use the bls12_381 types and calls.'],
@@ -253,7 +253,7 @@ const NOIR_RULES = [
   ['stop', /\bpedersen_(?:hash|commitment)\w*|\bderive_generators\b/g, 'Pedersen', GRUMPKIN, 'Use a hash with BLS12-381 constants.'],
   ['stop', /\bmulti_scalar_mul\b|\bfixed_base_scalar_mul\b|\bembedded_curve_add\w*|\bEmbeddedCurvePoint\s*::\s*generator\b/g, 'Grumpkin points', GRUMPKIN, 'Use Jubjub, the curve made for BLS12-381.'],
   ['stop', /\b(?:schnorr|eddsa|babyjub\w*|baby_jub\w*)\s*::|\beddsa_\w*verify\w*/gi, 'curve signature', 'Signs on a curve built for BN254.', 'Use Jubjub, the curve made for BLS12-381.'],
-  ['stop', /\bverify_proof_with_type\b|\bverify_honk_proof\w*|\bstd::verify_proof\b/g, 'a proof inside the proof', 'The inner proof is a BN254 proof.', 'Check the inner proof in the contract instead.'],
+  ['stop', /\bverify_proof_with_type\b|\bverify_\w*honk\w*|\bstd::verify_proof\b/g, 'a proof inside the proof', 'The inner proof is a BN254 proof.', 'Check the inner proof in the contract instead.'],
   ['stop', /\bto_[lb]e_bits(?:\s*::\s*<\s*254\s*>|\s*\(\s*254\b)|\bassert_max_bit_size\s*::\s*<\s*254\s*>/g, '254 bits', 'BLS12-381 numbers need 255 bits, so honest proofs would fail.', 'Use 255 bits.'],
   ['stop', /#\[field\(bn254\)\]|\bfield::bn254\b/g, 'BN254-only code', 'This part is written for the BN254 field.', 'Add a version for bls12_381.'],
   ['look', /\bEmbeddedCurve(?:Point|Scalar)\b/g, 'the curve point type', 'Fine if it only carries two numbers. Adding or multiplying these points uses Grumpkin.'],
@@ -279,7 +279,7 @@ const OURS = 'exit254_poseidon2', BUILT_IN = /\b(?:std::hash|poseidon)::(?:posei
  */
 export function swapPoseidon2(src) {
   if (!BUILT_IN.test(strip(src))) return undefined;
-  let bad = false;
+  let bad = /\bposeidon2_permutation\s+as\b|\bPoseidon2\s+as\b/.test(strip(src));
   let out = src
     .replace(/\b(?:dep::)?(?:std::hash|poseidon)::poseidon2::(?=Poseidon2\b|\{\s*Poseidon2\s*,?\s*\})/g, `${OURS}::`)
     .replace(/\b(?:dep::)?std::hash::poseidon2_permutation\b/g, `${OURS}::poseidon2_permutation`)
@@ -338,6 +338,8 @@ export function lintNoir(disk) {
     }
     const add = (level, at, what, why, fix, lines = 1) => pack.findings.push({ level, file: inside(disk.root, file), line: lineOf(s, at), lines, what, why, ...(fix && { fix }) });
     const hash = swapPoseidon2(s);
+    const other = hash === undefined && !/\bexit254_poseidon2\b/.test(s) ? s.search(/\bPoseidon2Hasher\b|\bhash::(?:poseidon2|\{[^}]*poseidon2)/) : -1;
+    if (other >= 0) add('stop', other, 'Poseidon2', 'The built-in Poseidon2 has BN254 constants, and this file uses it in a way Exit254 does not swap.', 'Use a Poseidon2 written in Noir with BLS12-381 constants.');
     if (hash !== undefined) add(hash ? 'swap' : 'stop', s.search(BUILT_IN), 'Poseidon2', hash ? 'The built-in Poseidon2 has BN254 constants. Replaced with the BLS12-381 set, same calls.' : 'The built-in Poseidon2 has BN254 constants, and this file uses it in a way Exit254 does not swap.', hash ? undefined : 'Use a Poseidon2 written in Noir with BLS12-381 constants.');
     for (const [level, re, what, why, fix] of NOIR_RULES) {
       if (what === 'BN254-only code' && /#\[field\(bls12_381\)\]/.test(s)) continue;
