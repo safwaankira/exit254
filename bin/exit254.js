@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { classify } from '../src/wasm.js';
+
+const tty = process.stdout.isTTY && !process.env.NO_COLOR;
+const paint = (c) => (s) => (tty ? `\x1b[${c}m${s}\x1b[0m` : s);
+const green = paint('1;32'), red = paint('1;31'), amber = paint('1;33'), dim = paint('2'), bold = paint('1');
+
+const HELP = `
+${green('EXIT254')}  Get a Stellar ZK app off BN254.
+
+  exit254 check <contract ID>       is this live contract exposed?   [--testnet]
+  exit254 check <file.wasm>         is this build exposed?
+  exit254 check <project folder>    which lines are tied to BN254?
+  exit254 move  <project folder>    rebuild it on BLS12-381          [--out DIR]
+                                    [--circuit NAME --input FILE]    prove it too
+  exit254 hash  <n> [n ...]         Poseidon on BLS12-381
+  exit254 demo                      the whole thing on a small app, about a minute
+
+  Add --json to check for machine-readable output.
+  check exits with 0 clear, 1 needs work, 2 could not tell.
+`;
+
+const args = process.argv.slice(2);
+const flag = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? undefined : args.splice(i, 1) && true; };
+const option = (n) => { const i = args.indexOf(`--${n}`); if (i < 0) return; const v = args[i + 1]; if (!v || v.startsWith('--')) throw new Error(`--${n} needs a value.`); args.splice(i, 2); return v; };
+
+const SIGN = {
+  exposed: () => red('EXPOSED '), indirect: () => amber('INDIRECT'), uses: () => amber('USES IT '),
+  clear: () => green('CLEAR   '), unknown: () => amber('UNKNOWN '),
+  movable: () => green('CAN MOVE'), moved: () => green('MOVED   '), 'already-moved': () => green('ALREADY '),
+  stop: () => red('STOP    '), failed: () => red('FAILED  '), 'broken-before': () => amber('BROKEN  '),
+};
+
+function printContract(r) {
+  console.log(`\n  ${SIGN[r.verdict]()}  ${r.id ?? r.file}`);
+  console.log(`            ${r.reason}`);
+  if (r.via) for (const v of r.via) console.log(`            via ${v}`);
+  if (r.bn254?.length) console.log(dim(`            calls ${r.bn254.join(', ')}`));
+  if (r.upgradeable !== undefined && r.verdict !== 'clear') console.log(dim(`            ${r.upgradeable ? 'Its code can be upgraded, so it can be moved in place.' : 'No upgrade call in its code, so moving means a new deployment.'}`));
+  console.log();
+}
+
+function printFindings(list, level, title, color) {
+  const f = list.filter((x) => x.level === level);
+  if (!f.length) return;
+  console.log(`\n  ${color(title)}`);
+  const seen = new Set();
+  for (const x of f) {
+    const k = `${x.file}:${x.line}:${x.what}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    console.log(`    ${bold(`${x.file}:${x.line}`)}  ${x.what}${x.lines > 1 ? dim(` and ${x.lines - 1} more line${x.lines > 2 ? 's' : ''}`) : ''}`);
+    console.log(dim(`      ${x.why}`));
+  }
+}
+
+const row = (c) => `  ${SIGN[c.verdict]()}  ${c.main}`;
+
+async function check() {
+  const json = flag('json'), net = flag('testnet') ? 'testnet' : 'mainnet', what = args[1];
+  if (!what) throw new Error('Give a contract ID, a .wasm file or a project folder.');
+  let r, code;
+  if (/^C[A-Z2-7]{55}$/.test(what)) {
+    const { checkContract } = await import('../src/rpc.js');
+    r = await checkContract(what, net);
+    if (!json) printContract(r);
+  } else if (!fs.existsSync(what)) throw new Error(`"${what}" is not a contract ID, a file or a folder here.`);
+  else if (fs.statSync(what).isFile()) {
+    r = { file: what, ...classify(fs.readFileSync(what)) };
+    r.reason = { exposed: 'It checks BN254 proofs.', uses: 'It does BN254 arithmetic but checks no proofs with it.', clear: 'No BN254 call in this file. Contracts it calls are not checked.' }[r.verdict];
+    if (!json) printContract(r);
+  } else {
+    const { lintRepo } = await import('../src/lint.js');
+    r = lintRepo(what);
+    const all = r.circuits.flatMap((c) => c.findings);
+    code = r.circuits.some((c) => c.verdict !== 'already-moved') || r.code.length ? 1 : 0;
+    if (!json) {
+      console.log();
+      if (!r.circuits.length) console.log('  No Circom circuits found.');
+      for (const c of r.circuits) console.log(row(c));
+      printFindings(all, 'stop', 'Fix these by hand first', red);
+      printFindings(all, 'swap', 'Exit254 changes these for you', green);
+      printFindings(r.code, 'todo', 'Code around the circuit', amber);
+      if (!r.circuits.length && !r.code.length) console.log(`  ${green('Nothing here is tied to BN254.')}`);
+      console.log();
+    }
+  }
+  if (json) console.log(JSON.stringify(r, null, 2));
+  process.exitCode = code ?? { clear: 0, unknown: 2 }[r.verdict] ?? 1;
+}
+
+async function moveCmd() {
+  const out = option('out') ?? 'exit254-out', name = option('circuit'), input = option('input'), root = args[1];
+  if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error('Give a project folder.');
+  if (input && !name) throw new Error('--input needs --circuit NAME.');
+  const { move, proveMoved } = await import('../src/move.js');
+  console.log();
+  const r = move(root, out, {
+    onCircuit: (c) => {
+      console.log(row(c));
+      if (c.verdict === 'moved') console.log(dim(`            ${c.before.constraints ?? '?'} -> ${c.after.constraints} constraints`));
+      if (c.verdict === 'failed') console.log(dim(`            ${c.after.error}`));
+      if (c.verdict === 'broken-before') console.log(dim(`            Does not compile as it is today: ${c.before.error}`));
+    },
+  });
+  printFindings(r.circuits.flatMap((c) => c.findings), 'stop', 'Not moved. Fix these by hand first', red);
+  if (r.contracts.length) {
+    console.log(`\n  ${green('Contract files rewritten')}`);
+    for (const c of r.contracts) console.log(`    ${c.file}  ${dim(`${c.lines} lines`)}`);
+  }
+  if (name) {
+    const c = r.circuits.find((x) => x.name === name || x.main === name);
+    if (!c || c.verdict !== 'moved') throw new Error(`Circuit "${name}" was not moved.`);
+    if (input) {
+      console.log(dim('\n  Making a throwaway test setup. The first run on a big circuit takes minutes.'));
+      const p = proveMoved(c, JSON.parse(fs.readFileSync(input)));
+      console.log(`  ${p.valid ? green('PROOF OK') : red('PROOF BAD')}  ${path.relative('.', c.dir)}/proof.json`);
+      if (!p.valid) process.exitCode = 1;
+    }
+  }
+  console.log(`\n  Result in ${bold(path.relative('.', r.out) || r.out)}/project`);
+  console.log(`  ${amber('Before real use:')} run a real trusted setup, start a fresh Merkle tree
+  (old hashes don't carry over), swap circomlibjs in your client, get a review.\n`);
+  if (r.circuits.some((c) => c.verdict === 'stop' || c.verdict === 'failed')) process.exitCode = 1;
+}
+
+try {
+  const cmd = args[0];
+  if (cmd === 'check') await check();
+  else if (cmd === 'move') await moveCmd();
+  else if (cmd === 'hash') {
+    const { poseidon } = await import('../src/poseidon.js');
+    if (args.length < 2) throw new Error('Give at least one number.');
+    console.log(poseidon(args.slice(1).map((x) => BigInt(x))).toString());
+  } else if (cmd === 'demo') await (await import('../src/demo.js')).demo({ green, red, amber, dim, bold });
+  else { console.log(HELP); if (cmd && !/^(-h|--help|help)$/.test(cmd)) process.exitCode = 1; }
+} catch (e) {
+  console.error(`\n  ${red('Error')}  ${e.message}\n`);
+  process.exitCode = 2;
+}
