@@ -1,4 +1,6 @@
+import { lintProject } from './lint-core.js';
 import { checkContract } from './rpc.js';
+import { fromGitHub, kindOf, pasted, TRAP } from './source.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -7,48 +9,135 @@ const [mainnet, apps, testnet] = await Promise.all(['mainnet', 'apps', 'testnet'
 
 /* The sign */
 const START = { h: $('#headline').textContent, p: $('#lead').textContent };
-const SAYS = {
+const CONTRACT = {
   exposed: ['This contract trusts BN254', 'It checks BN254 proofs itself. If someone learns to forge one, this check stops meaning anything.'],
   indirect: ['It leans on a BN254 contract', ''],
   uses: ['BN254 is in here, without proofs', 'It does BN254 arithmetic but checks no proofs with it. Look at what the numbers protect.'],
   clear: ['You are out', ''],
   unknown: ['We could not tell', ''],
 };
+const say = (h, p, dark) => { $('#headline').textContent = h; $('#lead').textContent = p; document.body.classList.toggle('dark', !!dark); };
+const p = (...kids) => el('p', {}, ...kids);
+const box = $('#cid'), btn = $('#check button'), res = $('#result');
 let turn = 0;
 
-async function check(id, net) {
-  const mine = ++turn, btn = $('#check button'), res = $('#result');
-  id = id.trim().toUpperCase();
-  res.replaceChildren();
-  document.body.classList.remove('dark');
-  if (!id) { [$('#headline').textContent, $('#lead').textContent] = [START.h, START.p]; res.append(el('p', { textContent: 'Paste a contract ID first. It starts with C and has 56 characters.' })); $('#cid').focus(); return; }
+function contract(r) {
+  const [h, text] = CONTRACT[r.verdict], bad = r.verdict === 'exposed' || r.verdict === 'indirect';
+  say(h, text || r.reason, bad);
+  const out = [];
+  if (r.archived) out.push(p('The Stellar nodes are not answering, so this is what we read on 28 December 2026.'));
+  if (r.via) out.push(p(`Through ${r.via.join(', ')}`));
+  if (bad) out.push(p(r.upgradeable ? 'Its code can be upgraded, so it can be moved in place.' : 'It has no upgrade call, so moving means deploying a new contract.'));
+  if (r.bn254?.length) {
+    const main = r.bn254.find((f) => f.includes('pairing')) ?? r.bn254[0], rest = r.bn254.filter((f) => f !== main);
+    out.push(p('In its code: ', el('code', { textContent: main }), rest.length ? el('span', { title: rest.join(', '), textContent: ` and ${rest.length} more BN254 calls` }) : '', '.'));
+  }
+  if (r.verdict === 'clear' && r.bls12_381) out.push(p('It uses BLS12-381 instead.'));
+  return out;
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** One circuit: its verdict and the lines behind it, quoted. */
+function circuit(c, src) {
+  const MARK = { stop: ["Can't move yet", 'no'], movable: ['Can move', 'ok'], 'already-moved': ['Already out', 'ok'] };
+  const [mark, cls] = src.pasted && c.findings.some((f) => f.undefined) ? ['Not all here', ''] : MARK[c.verdict];
+  const seen = c.findings.filter((f) => f.level === 'stop' || c.verdict !== 'stop'), why = Object.values(Object.groupBy(seen, (f) => f.why)), show = why.slice(0, 3);
+  const li = el('li', {}, el('h3', {}, src.pasted ? 'Your circuit' : c.main.split('/').pop(), ' ', el('b', { className: cls, textContent: mark })));
+  const quote = (f) => { const s = (src.files.get(f.file) ?? '').split('\n')[f.line - 1]?.trim() ?? ''; return s.length > 110 ? `${s.slice(0, 110)}...` : s; };
+  const where = (f) => { const s = src.pasted ? `Line ${f.line}` : `${f.file.split('/').pop()} line ${f.line}`; return src.link ? el('a', { href: src.link(f.file, f.line), textContent: s }) : s; };
+  for (const all of show) {
+    const some = all.slice(0, 3);
+    li.append(el('figure', { className: all[0].level },
+      el('pre', { tabIndex: 0 }, el('code', { textContent: some.map(quote).join('\n') })),
+      el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].what === 'circomlib Poseidon' ? 'Exit254 swaps this hash for you.' : all[0].why}`)));
+  }
+  if (!seen.length) li.append(p(c.verdict === 'already-moved' ? 'It uses constants made for BLS12-381.' : 'Nothing in it is tied to BN254.'));
+  if (why.length > show.length) li.append(p(`And ${plural(why.length - show.length, 'more reason')}.`));
+  return li;
+}
+
+function project(src, names) {
+  const { circuits: found, code } = lintProject(src.disk, names), rust = code.filter((f) => f.file.endsWith('.rs')), files = new Set(rust.map((f) => f.file)).size;
+  // Test helpers are not the app, unless they are all there is.
+  const app = found.filter((c) => !/(^|\/)(tests?\/|test_|probe_)|_test\.circom$/.test(c.main)), circuits = app.length ? app : found;
+  const n = (v) => circuits.filter((c) => c.verdict === v).length, stop = n('stop'), can = n('movable'), all = circuits.length;
+  const swaps = circuits.some((c) => c.verdict === 'movable' && c.findings.some((f) => f.level === 'swap'));
+  const out = [], partial = src.pasted && circuits[0]?.findings.some((f) => f.undefined);
+  if (!all) say(files ? 'No circuit, but BN254 is here' : 'No Circom circuit here', src.noir ? 'The circuits are written in Noir. Those stay on BN254 until Noir itself can prove on another curve.' : files ? 'The contract uses BN254. The circuit it checks lives somewhere else.' : 'Exit254 reads Circom circuits and Soroban contracts. This link has neither tied to BN254.', files || src.noir);
+  else if (partial) say('Part of this is in another file', 'Paste a GitHub link instead and the whole project gets checked.');
+  else if (stop === all) say(all > 1 ? "These can't move yet" : "This can't move yet", 'The marked code would compile on the new curve without a warning and be wrong there. Each one needs a decision from you first.', true);
+  else if (stop) say(`${stop} of ${all} circuits can't move yet`, `${stop === 1 ? 'It' : 'They'} would compile on the new curve without a warning and be wrong there. We found nothing that blocks the other ${all - stop}.`, true);
+  else if (can && can < all) say(`${can} of ${all} circuits left to move`, `${all - can === 1 ? 'The other one already uses' : `The other ${all - can} already use`} constants made for BLS12-381.`);
+  else if (can) say(all > 1 ? 'These can move' : 'This can move', swaps ? 'Exit254 swaps the hash, rebuilds the circuit on BLS12-381 and rewrites the contract. Nothing we found blocks it.' : 'Nothing in the circuit is tied to BN254. Exit254 rebuilds it on BLS12-381.');
+  else say('You are out', 'This already uses constants made for BLS12-381.');
+  if (src.note) out.push(p(src.note));
+  if (all) {
+    const rank = { stop: 0, movable: 1, 'already-moved': 2 }, list = [...circuits].sort((a, b) => rank[a.verdict] - rank[b.verdict]).map((c) => circuit(c, src));
+    out.push(el('ul', { className: 'found' }, ...list.slice(0, 4)));
+    if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See the other ${plural(list.length - 4, 'circuit')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
+  }
+  if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254. The move rewrites ${files === 1 ? 'it' : 'them'} and lists any line it leaves for you.`));
+  if (can) out.push(p('This page only reads the code. The move also compiles it on both curves. ', el('a', { href: '#move', textContent: 'How to move it' })));
+  return out;
+}
+
+async function check(value, net) {
+  const mine = ++turn;
+  value = value.trim();
+  res.replaceChildren(); delete res.dataset.done;
+  say(START.h, START.p);
+  if (!value) { res.append(p('Paste a contract ID, a GitHub link or a circuit first.')); box.focus(); return; }
   btn.disabled = true; btn.textContent = 'Checking';
+  const kind = kindOf(value);
+  $('#lead').textContent = { contract: `Reading the contract from Stellar ${net}`, github: 'Reading the project from GitHub', code: 'Reading the circuit' }[kind];
+  let out;
   try {
-    const r = await checkContract(id, net);
+    if (kind === 'contract') {
+      const id = value.toUpperCase();
+      try { out = await checkContract(id, net); } catch (e) {
+        const old = net === 'mainnet' && /reach the Stellar network/.test(e.message) && mainnet.list.find((c) => c.id === id);
+        if (!old) throw e;
+        out = { ...old, archived: true, reason: 'It stores the address of a contract that checks BN254 proofs.' };
+      }
+    } else {
+      const src = kind === 'code' ? pasted(value) : await fromGitHub(value);
+      out = { src, names: new Map(await (await fetch('circomlib.json')).json()) };
+    }
     if (mine !== turn) return;
-    const [h, p] = SAYS[r.verdict];
-    $('#headline').textContent = h;
-    $('#lead').textContent = p || r.reason;
-    document.body.classList.toggle('dark', r.verdict === 'exposed' || r.verdict === 'indirect');
-    if (r.via) res.append(el('p', { textContent: `Through ${r.via.join(', ')}` }));
-    if (r.bn254?.length) res.append(el('p', {}, `It calls ${r.bn254.join(', ')}.`));
-    if (r.verdict === 'exposed' || r.verdict === 'indirect') res.append(el('p', { textContent: r.upgradeable ? 'Its code can be upgraded, so it can be moved in place.' : 'It has no upgrade call, so moving means deploying a new contract.' }));
-    if (r.verdict === 'clear' && r.bls12_381) res.append(el('p', { textContent: 'It uses BLS12-381 instead.' }));
+    out = out.src ? project(out.src, out.names) : contract(out);
+    res.replaceChildren(...out);
+    res.dataset.done = true;
   } catch (e) {
     if (mine !== turn) return;
-    [$('#headline').textContent, $('#lead').textContent] = [START.h, START.p];
-    res.append(el('p', { textContent: e instanceof TypeError ? 'Could not reach the Stellar network. Check your connection and try again.' : e.message }));
-  } finally { if (mine === turn) { btn.disabled = false; btn.textContent = 'Check contract'; drawWall(); } }
+    say(START.h, START.p);
+    res.replaceChildren(p(e instanceof TypeError ? 'Could not connect. Check your connection and try again.' : e.message));
+  } finally { if (mine === turn) { btn.disabled = false; btn.textContent = 'Check it'; drawWall(); } }
 }
-function run(id, net) {
-  $('#cid').value = id;
+
+/** The field is one line until you paste code. The network only matters for a contract. */
+function fit() {
+  const code = box.value.includes('\n');
+  box.classList.toggle('code', code);
+  box.style.height = 'auto';
+  box.style.height = `${Math.min(box.scrollHeight + 4, code ? 260 : 60)}px`;
+  $('#net').hidden = !!box.value.trim() && kindOf(box.value.trim()) !== 'contract';
+}
+function run(value, net = 'mainnet') {
+  box.value = value;
   $(`input[name=net][value=${net}]`).checked = true;
-  $('#sign').scrollIntoView({ block: 'nearest' });
-  check(id, net);
+  fit();
+  $('#sign').scrollIntoView({ block: 'start' });
+  check(value, net);
 }
-$('#check').addEventListener('submit', (e) => { e.preventDefault(); check($('#cid').value, new FormData(e.target).get('net')); });
-$('#tryBad').onclick = () => run(mainnet.list.find((c) => c.verdict === 'exposed').id, 'mainnet');
+box.addEventListener('input', fit);
+box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#check').requestSubmit(); } });
+$('#check').addEventListener('submit', (e) => { e.preventDefault(); check(box.value, new FormData(e.target).get('net')); });
+$('#tryBad').onclick = () => run(mainnet.list.find((c) => c.verdict === 'exposed').id);
 $('#tryGood').onclick = () => run(testnet.apps.find((a) => a.curve === 'bls12381').contract, 'testnet');
+const VAULT = apps.find((a) => a.repo === 'vwfest/agentvault');
+$('#tryApp').onclick = () => run(`https://github.com/${VAULT.repo}/tree/${VAULT.commit}`);
+$('#tryTrap').onclick = () => run(TRAP);
 
 /* The wall: 6,650 programs */
 const wall = $('#wall'), bits = mainnet.exposedAt;
@@ -65,7 +154,7 @@ function drawWall() {
 }
 new ResizeObserver(() => requestAnimationFrame(drawWall)).observe(wall.parentElement);
 const P = mainnet.programs;
-$('#wallcap').textContent = `${num(P.exposed)} of ${num(P.total)} programs, ${P.exposedLive} of them still live. Read from Stellar's public history archive at ledger ${num(mainnet.ledger)}, 28 December 2026.`;
+$('#wallcap').textContent = `${num(P.exposed)} of ${num(P.total)} programs. ${P.exposedLive} of the ${num(P.exposed)} still have live code, and 26 live contracts run it. Read from Stellar's public history archive at ledger ${num(mainnet.ledger)}, 28 December 2026.`;
 
 const FINDING = { exposed: 'Checks BN254 proofs', indirect: 'Stores one that does' };
 $('#contracts tbody').append(...mainnet.list.map((c) => el('tr', {},
@@ -102,6 +191,10 @@ $('#apps tbody').append(...groups.map(({ a, c, n }) => {
   else saw.append('Did not compile here before the move, so there is nothing to compare.');
   const [t, cls] = LABEL[c.verdict];
   return el('tr', {},
-    el('td', {}, link(`https://github.com/${a.repo}`, a.repo.split('/')[1]), el('small', { textContent: n > 1 ? `${n} circuits` : c.circuit.split('/').pop() })),
+    el('td', {}, link(`https://github.com/${a.repo}/tree/${a.commit}`, a.repo.split('/')[1]), el('small', { textContent: n > 1 ? `${n} circuits` : c.circuit.split('/').pop() })),
     el('td', {}, el('b', { className: cls, textContent: t })), saw);
 }));
+
+// index.html#<contract ID or owner/repo> opens with that check already running.
+const wanted = decodeURIComponent(location.hash.slice(1));
+if (/^C[A-Z2-7]{55}$/.test(wanted) || /^[\w.-]+\/[\w.-]+$/.test(wanted)) run(wanted);

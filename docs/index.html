@@ -17,24 +17,24 @@
 <main id="main">
 
 <header class="sign" id="sign" data-state="idle">
-  <div class="sign-text">
+  <div class="sign-text" id="answer">
     <p class="brand">Exit254</p>
-    <h1 id="headline">Get your Stellar ZK app off BN254</h1>
-    <p class="lead" id="lead">Many private apps on Stellar trust proofs on a curve called BN254. In December the Ethereum Foundation said to treat it as insecure. Check a contract, then move it.</p>
+    <h1 id="headline" aria-live="polite">Get your Stellar ZK app off BN254</h1>
+    <p class="lead" id="lead">Many private apps on Stellar trust proofs on a curve called BN254. In December the Ethereum Foundation said to treat it as insecure. Find out if yours does, and which lines stop it from leaving.</p>
+    <div id="result"></div>
     <form id="check" novalidate>
-      <label for="cid">Contract ID</label>
+      <label for="cid">Contract ID, GitHub link or circuit</label>
       <div class="field">
-        <input id="cid" name="cid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Starts with C">
-        <button type="submit">Check contract</button>
+        <textarea id="cid" name="cid" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste one here"></textarea>
+        <button type="submit">Check it</button>
       </div>
-      <fieldset>
+      <fieldset id="net">
         <legend class="vh">Network</legend>
         <label><input type="radio" name="net" value="mainnet" checked> Mainnet</label>
         <label><input type="radio" name="net" value="testnet"> Testnet</label>
       </fieldset>
     </form>
-    <p class="try">No contract to hand? <button type="button" class="link" id="tryBad">Try an exposed one</button> or <button type="button" class="link" id="tryGood">one that was moved</button>.</p>
-    <div id="result" role="status" aria-live="polite"></div>
+    <p class="try"><button type="button" class="big" id="tryBad">Try an exposed contract</button> <span>or <button type="button" class="link" id="tryGood">one that was moved</button>, <button type="button" class="link" id="tryApp">a public app's code</button>, <button type="button" class="link" id="tryTrap">a circuit that can't move yet</button></span></p>
   </div>
   <svg class="door" viewBox="0 0 240 300" aria-hidden="true">
     <path class="frame" d="M70 20h150v260H70z"/>
@@ -58,10 +58,20 @@
 </section>
 
 <section>
+  <h2>We moved a whole app that isn't ours, and its own tests still pass</h2>
+  <p><a href="https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd">AgentVault</a> runs sealed-bid auctions for AI agents on Stellar. Its tests make a fresh proof for every bid, so they only pass when the circuit, the prover and the contract all agree on the curve.</p>
+  <table class="tests">
+    <thead><tr><th scope="col">AgentVault's own tests</th><th scope="col">On BN254</th><th scope="col">After the move</th></tr></thead>
+    <tbody><tr><th scope="row">Contracts</th><td>35 of 35 pass</td><td>35 of 35 pass</td></tr><tr><th scope="row">Prover</th><td>12 of 12 pass</td><td>12 of 12 pass</td></tr></tbody>
+  </table>
+  <p>Exit254 rewrote 43 lines in 4 contract files, 9 of them point sizes in the tests. We changed 3 JavaScript files by hand, about 45 lines, because the move does not touch client code. <a href="https://github.com/safwaankira/exit254/tree/main/bench/agentvault">See every change and run it yourself</a></p>
+</section>
+
+<section>
   <h2 id="appsTitle">We tried it on 12 public Stellar apps</h2>
   <p id="appsLead"></p>
   <div class="scroll"><table id="apps"><thead><tr><th scope="col">App and circuit</th><th scope="col">Result</th><th scope="col">What we saw</th></tr></thead><tbody></tbody></table></div>
-  <p class="note">Using BN254 was the documented way to build on Stellar, so nothing here is a flaw in these projects. We read their code, compiled their circuits and ran them with inputs of our own.</p>
+  <p class="note">Using BN254 was the documented way to build on Stellar, so nothing here is a flaw in these projects. We read their code, compiled their circuits and ran them with inputs of our own. AgentVault is the only one whose tests we ran.</p>
 </section>
 
 <section>
@@ -75,10 +85,10 @@
   </dl>
 </section>
 
-<section>
+<section id="move">
   <h2>Move your project</h2>
   <p>You need Node 20 or newer. The circuit compiler comes with it.</p>
-  <pre tabindex="0"><code>git clone https://github.com/safwaankira/exit254 && cd exit254
+  <pre tabindex="0"><code>git clone https://github.com/safwaankira/exit254 &amp;&amp; cd exit254
 npm install
 npm run demo
 
@@ -91,7 +101,7 @@ node bin/exit254.js move ../your-project --out ../your-project-moved</code></pre
     <li>The keys it makes are for testing. Real money needs a real trusted setup and a review.</li>
     <li>BLS12-381 is stronger, not permanent. It buys time until proofs that survive quantum computers are practical.</li>
   </ul>
-  <p><a href="https://github.com/safwaankira/exit254">Code on GitHub</a> <a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning">The Ethereum Foundation warning</a> <a href="https://www.openzeppelin.com/news/bn254-warning-what-to-do-next">OpenZeppelin's advice on BN254</a></p>
+  <p class="links"><a href="https://github.com/safwaankira/exit254">Code on GitHub</a> <a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning">The Ethereum Foundation warning</a> <a href="https://www.openzeppelin.com/news/bn254-warning-what-to-do-next">OpenZeppelin's advice on BN254</a></p>
 </section>
 </main>
 <script type="module" src="app.js"></script>

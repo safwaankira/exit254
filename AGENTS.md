@@ -9,4 +9,6 @@ To move a project off BN254:
 
 Do not work around a `stop`. Each one compiles fine and is wrong.
 
+The linter lives in `src/lint-core.js` with no file access, because the page runs it too. Page look and rules: `DESIGN.md`.
+
 Rebuild generated files: `node scripts/build-example.mjs`, `node scripts/contract-fixtures.mjs`, `node scripts/build-site.mjs`.

@@ -27,25 +27,42 @@ main { max-width: var(--page); margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem)
 .brand { margin: 0 0 1rem; font-weight: 700; font-size: 1.25rem; }
 h1 { margin: 0; font-weight: 700; font-size: clamp(2.25rem, 5.6vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .lead { max-width: 36rem; margin: 1.25rem 0 1.75rem; font-size: 1.1875rem; }
-.door { width: 100%; }
+.door { width: 100%; align-self: start; margin-top: 2.5rem; }
 .frame { fill: var(--sign); }
 .leaf { fill: var(--deep); }
 .arrow { fill: var(--sign); stroke: var(--green); stroke-width: 8; transition: transform .5s ease-out, fill .5s; }
 
 form label { font-weight: 600; }
-.field { display: flex; gap: .5rem; margin: .375rem 0 .75rem; }
-.field input { flex: 1; min-width: 0; font: 600 1.0625rem/1 Overpass, Arial, sans-serif; padding: .9rem 1rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--sign); color: var(--ink); text-overflow: ellipsis; }
-.field button { font: 700 1.0625rem/1 Overpass, Arial, sans-serif; padding: .9rem 1.25rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--ink); color: var(--sign); cursor: pointer; white-space: nowrap; }
+.field { display: flex; align-items: flex-start; gap: .5rem; margin: .375rem 0 .75rem; }
+.field textarea { flex: 1; min-width: 0; height: 3.4rem; resize: none; overflow: hidden; white-space: nowrap; font: 600 1.0625rem/1.3 Overpass, Arial, sans-serif; padding: .9rem 1rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--sign); color: var(--ink); }
+.field textarea.code { font: 400 .875rem/1.5 ui-monospace, Menlo, Consolas, monospace; overflow: auto; white-space: pre; }
+.field textarea::placeholder { color: var(--soft); opacity: 1; }
+.field button { font: 700 1.0625rem/1 Overpass, Arial, sans-serif; min-height: 3.4rem; padding: .9rem 1.5rem .75rem; border: 2px solid var(--sign); border-radius: 4px; background: var(--ink); color: var(--sign); cursor: pointer; white-space: nowrap; }
 .field button:hover { background: var(--deep); }
 .field button:disabled { opacity: .7; cursor: progress; }
+[hidden] { display: none !important; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 1.5rem; }
 fieldset label { font-weight: 400; min-height: 2.75rem; display: inline-flex; align-items: center; gap: .5rem; }
 fieldset input { accent-color: var(--ink); width: 1.125rem; height: 1.125rem; margin: 0; }
-.try { margin: .5rem 0 0; }
+.try { margin: .75rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.big { font: 700 1.0625rem/1 Overpass, Arial, sans-serif; color: inherit; background: none; border: 2px solid currentColor; border-radius: 4px; padding: .8rem 1.1rem .65rem; min-height: 2.75rem; cursor: pointer; }
+.big:hover { background: var(--sign); color: var(--green); border-color: var(--sign); }
+.dark .big:hover { background: #14240b; color: var(--glow); border-color: #14240b; }
 .link { font: inherit; color: inherit; background: none; border: 0; padding: .5rem 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .sign :focus-visible { outline-color: var(--glow); }
-#result:not(:empty) { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid currentColor; }
+#result:empty { display: none; }
+#result { margin: 0 0 2rem; }
+.found { list-style: none; margin: 0; padding: 0; }
+.found li { margin: 0 0 1.25rem; }
+.found h3 { margin: 0 0 .75rem; font-size: 1.375rem; overflow-wrap: anywhere; }
+.found h3 b { margin-left: .5rem; font-size: 1.0625rem; font-weight: 600; }
+.sign .ok, .sign .no { color: inherit; }
+.found figure { margin: 0 0 1rem; }
+.found pre { margin: 0; padding: .75rem 1rem; background: var(--deep); color: var(--sign); font-size: .9375rem; }
+.found .stop pre { background: #14240b; color: var(--glow); }
+.found figcaption { color: inherit; margin-top: .375rem; max-width: 42rem; }
+.sign a, .sign summary { color: inherit; }
 #result p { margin: 0 0 .5rem; max-width: 40rem; overflow-wrap: anywhere; }
 
 /* Lights out: only for a contract that depends on BN254. */
@@ -72,22 +89,26 @@ summary { cursor: pointer; font-weight: 600; padding: .625rem 0; }
 table { border-collapse: collapse; width: 100%; font-size: 1rem; }
 th, td { text-align: left; vertical-align: top; padding: .75rem 1.25rem .625rem 0; border-bottom: 1px solid var(--line); }
 th { font-weight: 600; color: var(--soft); }
+.tests { max-width: 42rem; margin: 1.5rem 0; font-size: 1.125rem; }
+.tests tbody th { color: inherit; }
 td:first-child { overflow-wrap: anywhere; min-width: 13rem; }
 td small { display: block; color: var(--soft); font-size: .9375rem; }
 td b { font-weight: 700; white-space: nowrap; }
 .ok { color: var(--okc); } .no { color: var(--stopc); }
 td .link { padding: 0; text-align: left; overflow-wrap: anywhere; }
 a { color: var(--deep); text-underline-offset: .2em; }
-section > p > a { margin-right: 1.5rem; }
+.links a { margin-right: 1.5rem; }
 .traps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.75rem 3rem; margin: 1.75rem 0 0; }
 dt { font-weight: 700; font-size: 1.1875rem; } dd { margin: .25rem 0 0; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
 pre { background: var(--code); padding: 1.25rem; border-radius: 4px; overflow-x: auto; line-height: 1.6; }
 
 @media (max-width: 44rem) {
-  .sign { grid-template-columns: 1fr; border-width: 4px; }
+  .sign { grid-template-columns: minmax(0, 1fr); border-width: 4px; }
   .door { display: none; }
-  .field { flex-direction: column; }
+  .field { flex-direction: column; align-items: stretch; }
+  .field textarea { flex: none; }
+  .tests { font-size: 1rem; }
   #apps thead, #contracts thead { display: none; }
   #apps tr, #contracts tr { display: block; padding: .75rem 0; border-bottom: 1px solid var(--line); }
   #apps td, #contracts td { display: block; border: 0; padding: .125rem 0; }

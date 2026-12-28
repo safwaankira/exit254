@@ -2,11 +2,13 @@
 
 **Moves a Stellar zero-knowledge app off BN254, or shows you the exact line that makes moving it risky.**
 
-[Live checker](https://safwaankira.github.io/exit254/): paste any contract ID. No wallet, no login.
+[Live checker](https://safwaankira.github.io/exit254/): paste a contract ID, a GitHub link or a circuit. No wallet, no login.
 
 ![The checker after finding an exposed contract](site/lights-out.png)
 
 On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should be treated as insecure, even against ordinary computers. Stellar added BN254 to its contracts in January, and it is what Circom, Noir and RISC Zero proofs on Stellar use by default. OpenZeppelin says its own Stellar Confidential Token [uses BN254 and is being redesigned](https://www.openzeppelin.com/news/bn254-warning-what-to-do-next).
+
+**The proof it works:** we moved [AgentVault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd), a Stellar auction app we did not write, and ran its own tests. All 35 contract tests and all 12 prover tests pass before the move and after it.
 
 **Who it is for:** anyone with a Circom Groth16 app on Stellar, or about to ship one.
 
@@ -33,6 +35,21 @@ node bin/exit254.js move  <project folder> --out <new folder>
 
 `check` exits with 0 (clear), 1 (needs work) or 2 (could not tell), so it fits in CI.
 
+## A whole app, moved
+
+AgentVault's tests make a fresh proof for each bid, so they pass only when the circuit, the prover and the contract agree on the curve.
+
+| AgentVault's own tests | On BN254 | After the move |
+| --- | --- | --- |
+| Contracts (`cargo test --workspace`) | 35 of 35 | 35 of 35 |
+| Prover (`npm test`) | 12 of 12 | 12 of 12 |
+
+- **By Exit254:** the circuit, and 43 lines in 4 contract files. 9 of those lines are point sizes in the tests.
+- **By hand:** 3 JavaScript files, 41 lines in and 45 out ([`client.patch`](bench/agentvault/client.patch)). Exit254 lists client code and does not rewrite it. 4 of these lines are point lengths in the prover tests.
+- **Then** a throwaway test key, and AgentVault's own script to write it into the contract.
+
+Full output: [`data/agentvault.log`](data/agentvault.log). Run it again with [`bench/agentvault/run.sh`](bench/agentvault/run.sh) on a throwaway machine, because it runs their code.
+
 ## What it found
 
 **Mainnet.** We read every contract program in Stellar's public history archive at ledger 66,236,607: 6,650 programs. 97 check BN254 proofs. 26 live contracts run one, and 39 more store the address of one. Asking a live node gave the same answer for all 65 of 65. Together they hold about 2,882 XLM and 106 USDC, so moving is cheap today.
@@ -55,7 +72,7 @@ For 10 of the 17, from 8 apps, we wrote an honest input and one that breaks the 
 | [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/f0b8d9a65cdcfa080305b56d824590ffa63dc5a75b80a55e93c4fef3439df130) |
 | [ZeroWage](https://github.com/zerowage-protocol/ZeroWage/tree/ea1620162b961f7ffe12e176c3660e56ac536258) `payroll_v2.circom` | Everyone on the payroll gets the minimum | [verified](https://stellar.expert/explorer/testnet/tx/88aa32c4c490b10950ea9a9c3502ad853294c8bb6ff7365159b8382655964bc0) |
 
-Data: [`apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, it makes a large test setup). BN254 was the documented way to build on Stellar, so none of this is a flaw in those projects. We compiled their circuits, ran those with our own inputs, and ran nothing else of theirs.
+Data: [`apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, it makes a large test setup). BN254 was the documented way to build on Stellar, so none of this is a flaw in those projects. We compiled their circuits and ran those with our own inputs. AgentVault is the only one whose other code we ran, in a throwaway cloud machine.
 
 ## Why not just switch the compiler flag
 
@@ -71,6 +88,16 @@ Data: [`apps.json`](data/apps.json). Rebuild: `node bench/run.mjs` (slow, it mak
 It follows calls from `component main`, so a risky template nobody uses does not stop a circuit. A template it does not know is refused, not guessed.
 
 It also rewrites the Soroban contract: curve types and calls, point sizes, the field size in any common spelling, and the type given to `soroban-poseidon`. It then lists every line that still looks like BN254.
+
+## What is already out there
+
+| Tool | What it does | What it leaves |
+| --- | --- | --- |
+| [Caatinga](https://github.com/Dione-b/caatinga) | Starts new Stellar apps on BLS12-381. A good choice for a fresh project | BN254 is [out of its scope](https://github.com/Dione-b/caatinga/blob/main/docs/zk.md). It warns about circomlib's Poseidon and leaves the change to you |
+| [qready](https://github.com/swiftbotlabs/qready) | Scans Solana programs for BN254 and quantum risk, and suggests a path | Solana only, and it does not change code |
+| [bn254.live](https://bn254.live) | Tracks value that depends on BN254 on Ethereum and its rollups | Does not cover Stellar, does not migrate anything |
+
+Exit254 is for a Stellar app that already exists: it finds BN254 in the live contract, says which circuits are safe to move, and moves them.
 
 ## On chain
 
@@ -89,7 +116,7 @@ Both contracts refused a higher amount and a second use of the same proof ([`dat
 | --- | --- |
 | Reading what a contract can call, from its wasm | [`src/wasm.js`](src/wasm.js) |
 | Contract ID to verdict over plain RPC, also used by the page | [`src/rpc.js`](src/rpc.js) |
-| Finding what is tied to BN254, following calls | [`src/lint.js`](src/lint.js) |
+| Finding what is tied to BN254, following calls. Also used by the page | [`src/lint-core.js`](src/lint-core.js) |
 | Rewriting the contract | [`src/rust.js`](src/rust.js) |
 | Verifier for any moved circuit. No admin, key fixed at deploy | [`contracts/verifier`](contracts/verifier/src/lib.rs) |
 | Proof that Stellar's own `poseidon_permutation` agrees with the circuit, 1 to 16 inputs | [`contracts/verifier/tests/verifier.rs`](contracts/verifier/tests/verifier.rs) |
