@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PKG } from './npm.js';
-import { isLibraryCopy, resolveInclude, walk } from './lint.js';
+import { folder, isLibraryCopy, resolveInclude, walk } from './lint.js';
 
 const CACHE = path.join(import.meta.dirname, '..', '.exit254');
 const SHIM = path.join(import.meta.dirname, '..', 'lib', 'circuits', 'poseidon.circom');
@@ -34,13 +34,13 @@ export function library(curve) {
  * With `moved`, Poseidon comes from a copy inside the project, so the result stands on its own.
  */
 export function copyCircuits(root, out, { moved = false } = {}) {
-  const own = path.join(out, 'exit254-lib');
+  const own = path.join(out, 'exit254-lib'), disk = folder(root);
   if (moved) { fs.mkdirSync(own, { recursive: true }); writePoseidon(own); }
   for (const f of walk(root, ['.circom'])) {
-    if (isLibraryCopy(f)) continue;
+    if (isLibraryCopy(f.replaceAll(path.sep, '/'))) continue;
     const to = path.join(out, path.relative(root, f));
     const s = fs.readFileSync(f, 'utf8').replace(/include\s+"([^"]+)"/g, (all, inc) => {
-      const r = resolveInclude(inc, f);
+      const r = resolveInclude(inc, f.replaceAll(path.sep, '/'), disk);
       if (!r.lib) return all;
       if (moved && r.lib === 'poseidon.circom') return `include "${path.relative(path.dirname(to), path.join(own, 'poseidon.circom')).replaceAll(path.sep, '/')}"`;
       return `include "circomlib/circuits/${r.lib}"`;

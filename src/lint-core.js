@@ -1,27 +1,25 @@
-// Finds everything in a project that is tied to BN254.
+// Finds everything in a project that is tied to BN254. No file access here, so the web page runs this same file.
+// A project is passed in as `disk`: { root, list(endings), read(file), exists(file) }, with "/" paths,
+// and `names` says which circomlib file defines each template.
 // Circuits: follows calls from each `component main`, so templates nobody uses don't count.
 // Findings carry a level:
 //   swap   Exit254 changes this for you
 //   stop   compiles on the new curve but is wrong there, so moving is refused
 //   look   probably fine, but only you can tell
 //   todo   code outside the circuit that you have to change
-import fs from 'node:fs';
-import path from 'node:path';
-import { PKG } from './npm.js';
-
 export const R_BN254 = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 export const R_BLS = 52435875175126190479447740508185965837690552500527637822603658699938581184513n;
 const Q_BN254 = 21888242871839275222246405745257275088696311157297823662689037894645226208583n;
 
-const SKIP = new Set(['node_modules', '.git', 'target', 'dist', 'build', '.next', 'exit254-out']);
-
-export function walk(dir, ext, out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(path.join(dir, e.name), ext, out); }
-    else if (ext.some((x) => e.name.endsWith(x))) out.push(path.join(dir, e.name));
+/** Joins an include onto the folder of the file that has it. */
+export function beside(from, inc) {
+  const out = [];
+  for (const p of `${from.slice(0, from.lastIndexOf('/') + 1)}${inc}`.split('/')) {
+    if (p === '..' && out.length && out.at(-1) !== '..') out.pop(); else if (p !== '.' && (p || !out.length)) out.push(p);
   }
-  return out;
+  return out.join('/');
 }
+const inside = (root, file) => (root && file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file);
 
 /** Blank out comments, keeping every line number. One pass, so "//" can hide a "/*" and strings are left alone. */
 export function strip(s) {
@@ -89,11 +87,11 @@ function bigNumbers(s) {
 }
 
 /** A project's own copy of circomlib counts as circomlib: the move leaves it behind and uses ours. */
-export function resolveInclude(inc, from) {
-  const local = path.resolve(path.dirname(from), inc);
-  const lib = (fs.existsSync(local) ? local : inc).replaceAll(path.sep, '/').match(/circomlib\/circuits\/(.+)$/);
+export function resolveInclude(inc, from, disk) {
+  const local = beside(from, inc), here = disk.exists(local);
+  const lib = (here ? local : inc).match(/circomlib\/circuits\/(.+)$/);
   if (lib) return { lib: lib[1] };
-  if (fs.existsSync(local)) return { file: local };
+  if (here) return { file: local };
   if (SAFE_FILES.test(inc) || STOP_FILES[inc]) return { lib: inc };
   return { missing: inc };
 }
@@ -103,7 +101,7 @@ const CALL = /\b([A-Za-z_$][\w$]*)\s*\(/g;
 const WORDS = new Set(['if', 'for', 'while', 'return', 'log', 'assert', 'else', 'do', 'template', 'function', 'parallel', 'main', 'public']);
 
 /** Templates and functions in a source, each with its own text and where it starts. */
-function blocks(s) {
+export function blocks(s) {
   const out = [];
   for (const m of s.matchAll(BLOCK)) {
     let i = m.index + m[0].length, depth = 1;
@@ -113,27 +111,21 @@ function blocks(s) {
   return out;
 }
 
-/** Which circomlib file defines which template. */
-let libNames;
-function library() {
-  if (libNames) return libNames;
-  libNames = new Map();
-  const dir = path.join(PKG('circomlib'), 'circuits');
-  for (const f of walk(dir, ['.circom'])) {
-    const rel = path.relative(dir, f).replaceAll(path.sep, '/');
-    for (const b of blocks(strip(fs.readFileSync(f, 'utf8')))) if (!libNames.has(b.name) || STOP_FILES[libNames.get(b.name)]) libNames.set(b.name, rel);
-  }
-  return libNames;
+/** Template name -> circomlib file, from [file, source] pairs. */
+export function templateNames(sources) {
+  const names = new Map();
+  for (const [file, s] of sources) for (const b of blocks(strip(s))) if (!names.has(b.name) || STOP_FILES[names.get(b.name)]) names.set(b.name, file);
+  return names;
 }
 
 /** Every file a circuit pulls in, comments removed. */
-function reach(main) {
+function reach(main, disk) {
   const files = new Map(), queue = [main];
   while (queue.length) {
     const file = queue.pop();
     if (files.has(file)) continue;
-    const s = strip(fs.readFileSync(file, 'utf8'));
-    const includes = [...s.matchAll(/include\s+"([^"]+)"/g)].map((m) => ({ at: m.index, text: m[1], ...resolveInclude(m[1], file) }));
+    const s = strip(disk.read(file));
+    const includes = [...s.matchAll(/include\s+"([^"]+)"/g)].map((m) => ({ at: m.index, text: m[1], ...resolveInclude(m[1], file, disk) }));
     files.set(file, { s, includes });
     for (const i of includes) if (i.file) queue.push(i.file);
   }
@@ -141,7 +133,7 @@ function reach(main) {
 }
 
 /** The parts that `component main` really uses: project blocks, library calls, and names nobody defines. */
-function used(files, main) {
+function used(files, main, names) {
   const defs = new Map();
   for (const [file, f] of files) for (const b of blocks(f.s)) if (!defs.has(b.name)) defs.set(b.name, { ...b, file });
   const s = files.get(main).s, at = s.search(/\bcomponent\s+main\b/);
@@ -157,7 +149,7 @@ function used(files, main) {
       if (WORDS.has(name)) continue;
       if (defs.has(name)) { if (!seen.has(name)) { seen.add(name); queue.push(defs.get(name)); } continue; }
       // Old and new Poseidon share a name, so the include decides.
-      const from = name === 'Poseidon' && included.has('poseidon_old.circom') && !included.has('poseidon.circom') ? 'poseidon_old.circom' : library().get(name);
+      const from = name === 'Poseidon' && included.has('poseidon_old.circom') && !included.has('poseidon.circom') ? 'poseidon_old.circom' : names.get(name);
       if (from) lib.push({ ...where, from }); else unknown.push(where);
     }
   }
@@ -166,10 +158,10 @@ function used(files, main) {
 
 const TABLE = 20;
 
-export function lintCircuit(main, root) {
-  const findings = [], files = reach(main), use = used(files, main), said = new Set();
-  const add = (level, file, at, what, why) => {
-    const f = { level, file: path.relative(root, file), line: lineOf(files.get(file).s, at), what, why }, k = `${f.file}:${f.line}:${what}`;
+export function lintCircuit(main, disk, names) {
+  const findings = [], files = reach(main, disk), use = used(files, main, names), said = new Set();
+  const add = (level, file, at, what, why, more) => {
+    const f = { level, file: inside(disk.root, file), line: lineOf(files.get(file).s, at), what, why, ...more }, k = `${f.file}:${f.line}:${what}`;
     if (!said.has(k)) { said.add(k); findings.push(f); }
   };
   const text = use.parts.map((p) => ({ ...p, nums: bigNumbers(p.body) }));
@@ -178,7 +170,7 @@ export function lintCircuit(main, root) {
   const loose = text.reduce((n, p) => n + small(p).length, 0);
   const wide = text.some((p) => /\b25[4-9]\b/.test(p.body));
 
-  for (const u of use.unknown) add('stop', u.file, u.at, u.name, 'Nothing in the project defines this, so it cannot be checked.');
+  for (const u of use.unknown) add('stop', u.file, u.at, u.name, 'Nothing in the project defines this, so it cannot be checked.', { undefined: true });
   for (const l of use.lib) {
     if (l.from === 'poseidon.circom') {
       if (l.name === 'PoseidonEx') continue;
@@ -203,7 +195,7 @@ export function lintCircuit(main, root) {
     if (loose >= TABLE) add('stop', file, first, `${n} vendored field constants`, 'They all fit BN254, so this looks like a hash built for BN254. It compiles on BLS12-381 with no warning, and no longer matches any reviewed hash.');
     else add('look', file, first, `${n} large constant${n > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again. The old one is wrong after the move.');
   }
-  return { main: path.relative(root, main), files: files.size, findings, blsTable: text.some(isBls) };
+  return { main: inside(disk.root, main), files: files.size, findings, blsTable: text.some(isBls) };
 }
 
 /** Anything that must stop, stops. "Already moved" needs a full BLS12-381 table and nothing left to swap. */
@@ -221,31 +213,29 @@ const CODE_RULES = [
   ['.js', /30644e72e131a029|21888242871839275222246405745257275088548364400416034343698204186575808495617/gi, 'BN254 modulus', 'The field size is written into the client.'],
 ];
 
-export function lintCode(root) {
+export function lintCode(disk) {
   const out = [];
-  for (const file of walk(root, ['.rs', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx'])) {
-    const raw = fs.readFileSync(file, 'utf8');
+  for (const file of disk.list(['.rs', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx'])) {
+    const raw = disk.read(file);
     if (raw.length > 2_000_000) continue;
     const s = strip(raw), kind = file.endsWith('.rs') ? '.rs' : '.js';
     for (const [ext, re, what, why, needs] of CODE_RULES) {
       if (ext !== kind || (needs && !needs.test(s))) continue;
       const lines = new Set([...s.matchAll(re)].map((m) => lineOf(s, m.index)));
-      if (lines.size) out.push({ level: 'todo', file: path.relative(root, file), line: Math.min(...lines), lines: lines.size, what, why });
+      if (lines.size) out.push({ level: 'todo', file: inside(disk.root, file), line: Math.min(...lines), lines: lines.size, what, why });
     }
   }
   return out;
 }
 
 /** Files inside a project's own copy of circomlib. */
-export const isLibraryCopy = (f) => f.replaceAll(path.sep, '/').includes('/circomlib/circuits/');
+export const isLibraryCopy = (f) => `/${f}`.includes('/circomlib/circuits/');
 
-export function lintRepo(root) {
-  root = path.resolve(root);
-  const mains = walk(root, ['.circom']).filter((f) => !isLibraryCopy(f) && /^\s*component\s+main\b/m.test(strip(fs.readFileSync(f, 'utf8'))));
+export function lintProject(disk, names) {
+  const mains = disk.list(['.circom']).filter((f) => !isLibraryCopy(f) && /^\s*component\s+main\b/m.test(strip(disk.read(f))));
   const circuits = mains.map((m) => {
-    const r = lintCircuit(m, root);
-    r.verdict = verdict(r);
-    return r;
+    const c = lintCircuit(m, disk, names);
+    return { ...c, verdict: verdict(c) };
   });
-  return { root, circuits, code: lintCode(root) };
+  return { root: disk.root, circuits, code: lintCode(disk) };
 }

@@ -204,3 +204,31 @@ test('the moved example keeps its test file word for word', () => {
   const f = (d) => fs.readFileSync(path.join(ROOT, 'examples', d, 'contract/src/test.rs'), 'utf8');
   assert.equal(f('quiet-limit'), f('quiet-limit-moved'));
 });
+
+test('page: runs the same checker files, and reads contracts, links and pasted code apart', async () => {
+  for (const f of ['lint-core.js', 'rpc.js', 'wasm.js']) assert.equal(fs.readFileSync(path.join(ROOT, 'docs', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), `run scripts/build-site.mjs, docs/${f} is old`);
+  const { kindOf, pasted, TRAP } = await import('../docs/source.js');
+  const { lintProject } = await import('../docs/lint-core.js');
+  const names = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/circomlib.json'))));
+  assert.equal(kindOf('https://github.com/a/b/tree/main/circuits'), 'github');
+  assert.equal(kindOf('a/b'), 'github');
+  assert.equal(kindOf(encodeContractId(new Uint8Array(32))), 'contract');
+  assert.equal(kindOf(TRAP), 'code');
+  const [c] = lintProject(pasted(TRAP).disk, names).circuits;
+  assert.equal(c.verdict, 'stop');
+  assert.deepEqual(c.findings.filter((f) => f.level === 'stop').map((f) => [f.line, f.what]), [[10, 'Num2Bits(254)']]);
+  const snippet = pasted('template A() { signal input a; component b = Poseidon(2); }');
+  assert.equal(lintProject(snippet.disk, names).circuits[0].verdict, 'movable');
+  assert.throws(() => pasted('hello { world'), /does not look like/);
+});
+
+test('live check: a slow node does not hold up the answer', async (t) => {
+  const { fakeRpc } = await import('./fake-rpc.js');
+  const { checkContract, RPC } = await import('../src/rpc.js');
+  const id = encodeContractId(new Uint8Array(32).fill(9));
+  const good = fakeRpc({ [id]: [fs.readFileSync(path.join(ROOT, 'wasm/quiet_limit_bn254.wasm')), []] });
+  t.mock.method(globalThis, 'fetch', (url, o) => (url === RPC.mainnet[0] ? new Promise((_, no) => o.signal.addEventListener('abort', () => no(new Error('slow')))) : good(url, o)));
+  const from = Date.now();
+  assert.equal((await checkContract(id)).verdict, 'exposed');
+  assert.ok(Date.now() - from < 5500, 'the second node should answer');
+});

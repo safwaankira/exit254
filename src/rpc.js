@@ -56,26 +56,34 @@ const codeKey = (hash) => b64([...u32(7), ...hash]);
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Tries each node in turn, giving a slow one 6 seconds, then waits and goes round again.
+async function ask(url, keys, signal) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLedgerEntries', params: { keys } }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+  });
+  if (!r.ok) throw new Error(`answered ${r.status}`);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return new Map((j.result.entries ?? []).map((e) => [e.key, unb64(e.xdr)]));
+}
+
+// Asks the first node. If it is slow (2 seconds) or fails, the next one is asked too, and the first answer wins.
 async function entries(urls, keys) {
   if (!keys.length) return new Map();
   let last;
-  for (let round = 0; round < 3; round++) {
-    if (round) await wait(1500 * round);
+  for (let round = 0; round < 2; round++) {
+    if (round) await wait(1500);
+    const stop = new AbortController(), tries = [];
     for (const url of urls) {
-      try {
-        const r = await fetch(url, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLedgerEntries', params: { keys } }),
-          signal: AbortSignal.timeout(6000),
-        });
-        if (!r.ok) throw new Error(`answered ${r.status}`);
-        const j = await r.json();
-        if (j.error) throw new Error(j.error.message);
-        return new Map((j.result.entries ?? []).map((e) => [e.key, unb64(e.xdr)]));
-      } catch (e) { last = e; }
+      const before = tries.at(-1);
+      tries.push((async () => {
+        if (before) await Promise.race([wait(2000), before.then(() => wait(2000), () => {})]);
+        return ask(url, keys, stop.signal);
+      })());
     }
+    try { return await Promise.any(tries); } catch (e) { last = e.errors.at(-1); } finally { stop.abort(); }
   }
   throw new Error(`Could not reach the Stellar network (${last.message}). Try again in a minute.`);
 }
