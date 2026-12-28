@@ -29,6 +29,12 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/groth16-verifier/src/lib.rs",
+    "line": 175,
+    "lines": 7,
+    "what": "BN254 point size"
+   },
+   {
     "file": "frontend/src/lib/crypto.ts",
     "line": 9,
     "lines": 1,
@@ -74,7 +80,7 @@
    {
     "file": "contracts/quorum-zero/src/groth16.rs",
     "line": 46,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
@@ -94,6 +100,24 @@
     "line": 9,
     "lines": 2,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/quorum-zero/src/test.rs",
+    "line": 457,
+    "lines": 1,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/quorum-zero/src/types.rs",
+    "line": 46,
+    "lines": 8,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/quorum-zero/src/vk_generated.rs",
+    "line": 11,
+    "lines": 8,
+    "what": "BN254 point size"
    },
    {
     "file": "packages/sdk/src/ambient.d.ts",
@@ -191,6 +215,12 @@
   ],
   "code": [
    {
+    "file": "contracts/circom-groth16-verifier/build.rs",
+    "line": 115,
+    "lines": 7,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/circom-groth16-verifier/src/lib.rs",
     "line": 24,
     "lines": 4,
@@ -201,6 +231,12 @@
     "line": 8,
     "lines": 6,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/circuit-keys/src/lib.rs",
+    "line": 162,
+    "lines": 9,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/pool/src/pool.rs",
@@ -215,6 +251,12 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/pool/src/test.rs",
+    "line": 81,
+    "lines": 8,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/pool-core/src/clients.rs",
     "line": 8,
     "lines": 2,
@@ -225,6 +267,12 @@
     "line": 8,
     "lines": 3,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/soroban-utils/src/utils.rs",
+    "line": 232,
+    "lines": 4,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/types/src/lib.rs",
@@ -1015,7 +1063,7 @@
    {
     "file": "contracts/comments/src/lib.rs",
     "line": 1655,
-    "lines": 2,
+    "lines": 6,
     "what": "BN254 point size"
    },
    {
@@ -1039,7 +1087,7 @@
    {
     "file": "contracts/rewards/src/test.rs",
     "line": 246,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
@@ -1049,10 +1097,22 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/threshold-crypto/src/lib.rs",
+    "line": 390,
+    "lines": 1,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/threshold-crypto/src/test.rs",
     "line": 5,
     "lines": 8,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/threshold-crypto/src/test.rs",
+    "line": 247,
+    "lines": 3,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/voting/src/lib.rs",
@@ -1080,8 +1140,8 @@
    },
    {
     "file": "contracts/voting/src/test.rs",
-    "line": 487,
-    "lines": 2,
+    "line": 443,
+    "lines": 26,
     "what": "BN254 point size"
    },
    {
@@ -1103,6 +1163,12 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/zkvote-groth16/src/batch.rs",
+    "line": 394,
+    "lines": 1,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/zkvote-groth16/src/lib.rs",
     "line": 6,
     "lines": 20,
@@ -1111,7 +1177,7 @@
    {
     "file": "contracts/zkvote-groth16/src/lib.rs",
     "line": 147,
-    "lines": 12,
+    "lines": 33,
     "what": "BN254 point size"
    },
    {
@@ -1129,7 +1195,7 @@
    {
     "file": "contracts/zkvote-groth16/src/proof_canonicalization.rs",
     "line": 77,
-    "lines": 3,
+    "lines": 9,
     "what": "BN254 point size"
    },
    {
@@ -1147,7 +1213,7 @@
    {
     "file": "contracts/zkvote-groth16/src/serialization.rs",
     "line": 111,
-    "lines": 3,
+    "lines": 6,
     "what": "BN254 point size"
    },
    {
@@ -1164,9 +1230,27 @@
    },
    {
     "file": "contracts/zkvote-groth16/tests/bn254_edge_case_corpus.rs",
+    "line": 58,
+    "lines": 17,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/zkvote-groth16/tests/bn254_edge_case_corpus.rs",
     "line": 10,
     "lines": 1,
     "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/zkvote-groth16/tests/verifier_stub_gate.rs",
+    "line": 134,
+    "lines": 1,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/zkvote-prover/src/bin/zkprove.rs",
+    "line": 140,
+    "lines": 1,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/zkvote-prover/src/field.rs",
@@ -1429,37 +1513,49 @@
    {
     "file": "tests/integration/src/lib.rs",
     "line": 299,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
     "file": "tests/integration/tests/boundary_conditions.rs",
     "line": 51,
-    "lines": 2,
+    "lines": 4,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/circuit_upgrade.rs",
+    "line": 72,
+    "lines": 4,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "tests/integration/tests/proposal_deadline.rs",
+    "line": 87,
+    "lines": 33,
     "what": "BN254 point size"
    },
    {
     "file": "tests/integration/tests/public_dao.rs",
     "line": 51,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
     "file": "tests/integration/tests/quadratic_voting.rs",
     "line": 82,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
     "file": "tests/integration/tests/stress.rs",
     "line": 29,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    },
    {
     "file": "tests/integration/tests/vote_mode.rs",
     "line": 226,
-    "lines": 2,
+    "lines": 4,
     "what": "BN254 point size"
    }
   ]
@@ -1522,6 +1618,12 @@
   ],
   "code": [
    {
+    "file": "contracts/compliance/src/lib.rs",
+    "line": 187,
+    "lines": 6,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/swap/src/lib.rs",
     "line": 42,
     "lines": 1,
@@ -1538,6 +1640,12 @@
     "line": 21,
     "lines": 1,
     "what": "BN254 modulus"
+   },
+   {
+    "file": "contracts/swap/src/test_groth16.rs",
+    "line": 33,
+    "lines": 6,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/token/src/lib.rs",
@@ -1558,10 +1666,22 @@
     "what": "BN254 modulus"
    },
    {
+    "file": "contracts/token/src/test_groth16.rs",
+    "line": 33,
+    "lines": 6,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/verifier/src/lib.rs",
     "line": 34,
     "lines": 29,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/verifier/src/lib.rs",
+    "line": 168,
+    "lines": 6,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/verifier/src/lib.rs",
@@ -1697,6 +1817,18 @@
     "what": "BN254 modulus"
    },
    {
+    "file": "contracts/bellvault/src/test.rs",
+    "line": 139,
+    "lines": 1,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/bellvault/src/types.rs",
+    "line": 22,
+    "lines": 8,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/bellvault/src/zk.rs",
     "line": 4,
     "lines": 18,
@@ -1768,6 +1900,18 @@
     "line": 15,
     "lines": 2,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/agent-vault/src/test.rs",
+    "line": 839,
+    "lines": 9,
+    "what": "BN254 point size"
+   },
+   {
+    "file": "contracts/agent-vault/src/vk.rs",
+    "line": 4,
+    "lines": 9,
+    "what": "BN254 point size"
    },
    {
     "file": "packages/zk-bid-proof/src/index.ts",
@@ -1898,6 +2042,12 @@
     "what": "BN254 in the contract"
    },
    {
+    "file": "contracts/clearinghouse/src/groth16.rs",
+    "line": 9,
+    "lines": 2,
+    "what": "BN254 point size"
+   },
+   {
     "file": "contracts/clearinghouse/src/lib.rs",
     "line": 53,
     "lines": 14,
@@ -1920,6 +2070,12 @@
     "line": 13,
     "lines": 7,
     "what": "BN254 in the contract"
+   },
+   {
+    "file": "contracts/clearinghouse/src/test.rs",
+    "line": 82,
+    "lines": 4,
+    "what": "BN254 point size"
    },
    {
     "file": "contracts/clearinghouse/src/types.rs",

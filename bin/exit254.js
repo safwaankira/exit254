@@ -53,10 +53,11 @@ function printFindings(list, level, title, color) {
     seen.add(k);
     console.log(`    ${bold(`${x.file}:${x.line}`)}  ${x.what}${x.lines > 1 ? dim(` and ${x.lines - 1} more line${x.lines > 2 ? 's' : ''}`) : ''}`);
     console.log(dim(`      ${x.why}`));
+    if (x.fix) console.log(`      ${x.fix}`);
   }
 }
 
-const row = (c) => `  ${SIGN[c.verdict]()}  ${c.main}`;
+const row = (c) => `  ${SIGN[c.verdict]()}  ${c.main}${c.template ? ` (${c.template})` : ''}`;
 
 async function check() {
   const json = flag('json'), net = flag('testnet') ? 'testnet' : 'mainnet', what = args[1];

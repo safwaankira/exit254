@@ -1,8 +1,15 @@
 // Turns what someone pasted into something the linter can read: a circuit, or a public GitHub project.
-import { blocks, strip } from './lint-core.js';
+import { beside, blocks, strip } from './lint-core.js';
 
 const REPO = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/(tree|blob)\/([^/\s]+)(?:\/([^\s?#]+))?)?\/?(?:[?#]\S*)?$/;
 const SHORT = /^([\w.-]+)\/([\w.-]+)$/;
+
+/** Things people paste by mistake, each with its own answer. */
+export function mistake(text) {
+  if (/^0x[0-9a-fA-F]+$/.test(text)) return 'That is an Ethereum-style address. A Stellar contract ID starts with C and has 56 characters.';
+  if (/^G[A-Z2-7]{55}$/.test(text)) return 'That is a Stellar account, which has no code to check. A contract ID starts with C.';
+  if (kindOf(text) === 'contract' && !/^C[A-Z2-7]{55}$/i.test(text)) return 'A contract ID starts with C and has 56 characters. You can also paste a GitHub link or a circuit.';
+}
 
 export function kindOf(text) {
   if (REPO.test(text) || SHORT.test(text)) return 'github';
@@ -18,6 +25,7 @@ const disk = (files) => ({
 
 export function pasted(text) {
   let note;
+  const sample = text === TRAP;
   if (!/^\s*component\s+main\b/m.test(strip(text))) {
     const last = blocks(strip(text)).at(-1);
     if (!last) throw new Error('That does not look like a Circom circuit. Paste a template, a GitHub link or a contract ID.');
@@ -25,7 +33,7 @@ export function pasted(text) {
     text += `\ncomponent main = ${last.name}();`;
   }
   const files = new Map([['circuit.circom', text]]);
-  return { files, disk: disk(files), pasted: true, note };
+  return { files, disk: disk(files), pasted: true, sample, note };
 }
 
 const LIMIT = 200;
@@ -55,17 +63,25 @@ export async function fromGitHub(text) {
   if (!all.some((f) => inPart(f.path))) throw new Error('That project has no such file or folder. Check the link.');
   const want = all.filter((f) => /\.(circom|rs)$/.test(f.path) && f.size < 2_000_000 && !/(^|\/)(node_modules|target|dist|build)\//.test(f.path))
     .sort((a, b) => b.path.endsWith('.circom') - a.path.endsWith('.circom'));
-  const files = new Map(await Promise.all(want.slice(0, LIMIT).map(async ({ path }) => {
+  const files = new Map(), read = async (path) => {
     const f = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path.split('/').map(encodeURIComponent).join('/')}`);
     if (!f.ok) throw new Error(`GitHub answered ${f.status} for ${path}. Try again in a minute.`);
-    return [path, await f.text()];
-  })));
+    files.set(path, await f.text());
+  };
+  if (sub.endsWith('.circom')) {
+    // A link to one circuit: read it and whatever it includes, nothing else.
+    const has = new Set(all.map((f) => f.path));
+    for (let next = [sub]; next.length;) {
+      await Promise.all(next.map(read));
+      next = [...new Set(next.flatMap((f) => [...strip(files.get(f)).matchAll(/include\s+"([^"]+)"/g)].map((m) => beside(f, m[1]))))].filter((f) => has.has(f) && !files.has(f));
+    }
+  } else await Promise.all(want.slice(0, LIMIT).map((f) => read(f.path)));
   const d = disk(files);
   return {
     files,
     disk: { ...d, list: (endings) => d.list(endings).filter(inPart) },
     noir: all.some((f) => f.path.endsWith('Nargo.toml') && inPart(f.path)),
-    note: truncated || want.length > LIMIT ? `This project is large, so only its first ${files.size} circuit and Rust files were read.` : undefined,
+    note: !sub.endsWith('.circom') && (truncated || want.length > LIMIT) ? `This project is large, so only its first ${files.size} circuit and Rust files were read.` : undefined,
     link: (f, line) => `https://github.com/${owner}/${repo}/blob/${ref}/${f}#L${line}`,
   };
 }

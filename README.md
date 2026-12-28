@@ -24,16 +24,22 @@ npm run demo
 
 The demo takes a few seconds. It moves a small app, proves with it, shows a dishonest proof can't be made, and checks both versions live on testnet.
 
-On your own project:
+On your own project, without cloning anything:
+
+```bash
+npx github:safwaankira/exit254 check <project folder>
+```
+
+Or from the clone:
 
 ```bash
 node bin/exit254.js check <contract ID>          # add --testnet for testnet
-node bin/exit254.js check <build.wasm>
+node bin/exit254.js check <build.wasm>            # try wasm/quiet_limit_bn254.wasm
 node bin/exit254.js check <project folder>
 node bin/exit254.js move  <project folder> --out <new folder>
 ```
 
-`check` exits with 0 (clear), 1 (needs work) or 2 (could not tell), so it fits in CI.
+`check` exits with 0 (clear), 1 (needs work) or 2 (could not tell), so one line in CI keeps BN254 from coming back.
 
 ## A whole app, moved
 
@@ -45,8 +51,8 @@ AgentVault's tests make a fresh proof for each bid, so they pass only when the c
 | Prover (`npm test`) | 12 of 12 | 12 of 12 |
 
 - **By Exit254:** the circuit, and 43 lines in 4 contract files. 9 of those lines are point sizes in the tests.
-- **By hand:** 3 JavaScript files, 41 lines in and 45 out ([`client.patch`](bench/agentvault/client.patch)). Exit254 lists client code and does not rewrite it. 4 of these lines are point lengths in the prover tests.
-- **Then** a throwaway test key, and AgentVault's own script to write it into the contract.
+- **By hand:** 3 TypeScript and JavaScript files, 41 lines in and 45 out ([`client.patch`](bench/agentvault/client.patch)). Exit254 lists client code and does not rewrite it. 4 of these lines are point lengths in the prover tests.
+- **Then** a throwaway test key. AgentVault's own script writes it into `vk.rs`, one of the 4 files, over what Exit254 left there.
 
 Full output: [`data/agentvault.log`](data/agentvault.log). Run it again with [`bench/agentvault/run.sh`](bench/agentvault/run.sh) on a throwaway machine, because it runs their code.
 

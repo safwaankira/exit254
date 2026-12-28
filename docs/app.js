@@ -1,6 +1,6 @@
 import { lintProject } from './lint-core.js';
 import { checkContract } from './rpc.js';
-import { fromGitHub, kindOf, pasted, TRAP } from './source.js';
+import { fromGitHub, kindOf, mistake, pasted, TRAP } from './source.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -18,7 +18,7 @@ const CONTRACT = {
 };
 const say = (h, p, dark) => { $('#headline').textContent = h; $('#lead').textContent = p; document.body.classList.toggle('dark', !!dark); };
 const p = (...kids) => el('p', {}, ...kids);
-const box = $('#cid'), btn = $('#check button'), res = $('#result');
+const box = $('#cid'), btn = $('#check button'), res = $('#result'), err = $('#error');
 let turn = 0;
 
 function contract(r) {
@@ -33,6 +33,7 @@ function contract(r) {
     out.push(p('In its code: ', el('code', { textContent: main }), rest.length ? el('span', { title: rest.join(', '), textContent: ` and ${rest.length} more BN254 calls` }) : '', '.'));
   }
   if (r.verdict === 'clear' && r.bls12_381) out.push(p('It uses BLS12-381 instead.'));
+  if (bad) out.push(p('Is it yours? Paste its GitHub link below to see which circuits can move. ', el('a', { href: '#limits', textContent: 'What does not carry over' })));
   return out;
 }
 
@@ -41,16 +42,18 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** One circuit: its verdict and the lines behind it, quoted. */
 function circuit(c, src) {
   const MARK = { stop: ["Can't move yet", 'no'], movable: ['Can move', 'ok'], 'already-moved': ['Already out', 'ok'] };
-  const [mark, cls] = src.pasted && c.findings.some((f) => f.undefined) ? ['Not all here', ''] : MARK[c.verdict];
-  const seen = c.findings.filter((f) => f.level === 'stop' || c.verdict !== 'stop'), why = Object.values(Object.groupBy(seen, (f) => f.why)), show = why.slice(0, 3);
-  const li = el('li', {}, el('h3', {}, src.pasted ? 'Your circuit' : c.main.split('/').pop(), ' ', el('b', { className: cls, textContent: mark })));
+  const blocked = c.findings.some((f) => f.level === 'stop' && !f.undefined);
+  const [mark, cls] = c.verdict === 'stop' && !blocked ? ['Could not tell', ''] : MARK[c.verdict];
+  const seen = c.findings.filter((f) => f.level === 'stop' || c.verdict !== 'stop'), why = Object.values(Object.groupBy(seen, (f) => (f.undefined ? 'undefined' : f.why))).sort((a, b) => !!a[0].undefined - !!b[0].undefined), show = why.slice(0, 3);
+  const li = el('li', {}, el('h3', {}, src.sample ? 'Example circuit' : src.pasted ? 'Your circuit' : c.template ?? c.main.split('/').pop(), ' ', el('b', { className: cls, textContent: mark })));
   const quote = (f) => { const s = (src.files.get(f.file) ?? '').split('\n')[f.line - 1]?.trim() ?? ''; return s.length > 110 ? `${s.slice(0, 110)}...` : s; };
   const where = (f) => { const s = src.pasted ? `Line ${f.line}` : `${f.file.split('/').pop()} line ${f.line}`; return src.link ? el('a', { href: src.link(f.file, f.line), textContent: s }) : s; };
   for (const all of show) {
     const some = all.slice(0, 3);
     li.append(el('figure', { className: all[0].level },
       el('pre', { tabIndex: 0 }, el('code', { textContent: some.map(quote).join('\n') })),
-      el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].what === 'circomlib Poseidon' ? 'Exit254 swaps this hash for you.' : all[0].why}`)));
+      el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].what === 'circomlib Poseidon' ? 'Exit254 swaps this hash for you.' : all[0].undefined ? `${src.pasted ? 'This' : 'What it calls'} is defined somewhere else${src.pasted ? '' : ', probably a package that is not in the repo'}.` : all[0].why}`),
+      all[0].fix ? el('p', {}, el('b', { textContent: 'What to do: ' }), all[0].fix) : ''));
   }
   if (!seen.length) li.append(p(c.verdict === 'already-moved' ? 'It uses constants made for BLS12-381.' : 'Nothing in it is tied to BN254.'));
   if (why.length > show.length) li.append(p(`And ${plural(why.length - show.length, 'more reason')}.`));
@@ -59,26 +62,32 @@ function circuit(c, src) {
 
 function project(src, names) {
   const { circuits: found, code } = lintProject(src.disk, names), rust = code.filter((f) => f.file.endsWith('.rs')), files = new Set(rust.map((f) => f.file)).size;
-  // Test helpers are not the app, unless they are all there is.
-  const app = found.filter((c) => !/(^|\/)(tests?\/|test_|probe_)|_test\.circom$/.test(c.main)), circuits = app.length ? app : found;
-  const n = (v) => circuits.filter((c) => c.verdict === v).length, stop = n('stop'), can = n('movable'), all = circuits.length;
+  // Test helpers are not the app, unless they are most of what is there.
+  const main = found.filter((c) => !/(^|\/)(tests?\/|test_|probe_)/.test(c.main)), circuits = main.length * 2 >= found.length ? main : found, tests = found.length - circuits.length;
+  const elsewhere = (c) => c.verdict === 'stop' && c.findings.every((f) => f.level !== 'stop' || f.undefined);
+  const all = circuits.length, n = (v) => circuits.filter((c) => c.verdict === v).length, lost = circuits.filter(elsewhere).length, stop = n('stop') - lost, can = n('movable');
   const swaps = circuits.some((c) => c.verdict === 'movable' && c.findings.some((f) => f.level === 'swap'));
-  const out = [], partial = src.pasted && circuits[0]?.findings.some((f) => f.undefined);
+  const out = [], rest = all - stop - lost, WRONG = 'would compile on the new curve without a warning and be wrong there';
   if (!all) say(files ? 'No circuit, but BN254 is here' : 'No Circom circuit here', src.noir ? 'The circuits are written in Noir. Those stay on BN254 until Noir itself can prove on another curve.' : files ? 'The contract uses BN254. The circuit it checks lives somewhere else.' : 'Exit254 reads Circom circuits and Soroban contracts. This link has neither tied to BN254.', files || src.noir);
-  else if (partial) say('Part of this is in another file', 'Paste a GitHub link instead and the whole project gets checked.');
-  else if (stop === all) say(all > 1 ? "These can't move yet" : "This can't move yet", 'The marked code would compile on the new curve without a warning and be wrong there. Each one needs a decision from you first.', true);
-  else if (stop) say(`${stop} of ${all} circuits can't move yet`, `${stop === 1 ? 'It' : 'They'} would compile on the new curve without a warning and be wrong there. We found nothing that blocks the other ${all - stop}.`, true);
+  else if (lost === all) say(src.pasted ? 'Part of this is in another file' : 'We could not read all of it', src.pasted ? 'Paste a GitHub link instead and the whole project gets checked.' : 'These circuits use code that is not in the repo. Run the check on your own copy, where that code is installed.');
+  else if (stop === all) say(all > 1 ? "These can't move yet" : "This can't move yet", `The marked code ${WRONG}.`, true);
+  else if (stop) say(`${stop} of ${all} circuits can't move yet`, `${stop === 1 ? 'It' : 'They'} ${WRONG}.${rest ? ` We found nothing that blocks ${rest === 1 ? 'one other' : `${rest} others`}.` : ''}${lost ? ` ${lost} more ${lost === 1 ? 'uses' : 'use'} code that is not in the repo.` : ''}`, true);
+  else if (lost) say(`${rest} of ${all} circuits can leave`, `The other ${lost === 1 ? 'one uses' : `${lost} use`} code that is not in the repo, so we could not tell.`);
   else if (can && can < all) say(`${can} of ${all} circuits left to move`, `${all - can === 1 ? 'The other one already uses' : `The other ${all - can} already use`} constants made for BLS12-381.`);
   else if (can) say(all > 1 ? 'These can move' : 'This can move', swaps ? 'Exit254 swaps the hash, rebuilds the circuit on BLS12-381 and rewrites the contract. Nothing we found blocks it.' : 'Nothing in the circuit is tied to BN254. Exit254 rebuilds it on BLS12-381.');
   else say('You are out', 'This already uses constants made for BLS12-381.');
   if (src.note) out.push(p(src.note));
   if (all) {
-    const rank = { stop: 0, movable: 1, 'already-moved': 2 }, list = [...circuits].sort((a, b) => rank[a.verdict] - rank[b.verdict]).map((c) => circuit(c, src));
+    const rank = (c) => (elsewhere(c) ? 1 : { stop: 0, movable: 2, 'already-moved': 3 }[c.verdict]), list = [...circuits].sort((a, b) => rank(a) - rank(b)).map((c) => circuit(c, src));
     out.push(el('ul', { className: 'found' }, ...list.slice(0, 4)));
-    if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See the other ${plural(list.length - 4, 'circuit')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
+    if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See ${plural(list.length - 4, 'more circuit')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
   }
-  if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254. The move rewrites ${files === 1 ? 'it' : 'them'} and lists any line it leaves for you.`));
-  if (can) out.push(p('This page only reads the code. The move also compiles it on both curves. ', el('a', { href: '#move', textContent: 'How to move it' })));
+  if (!src.pasted) {
+    const read = (end) => [...src.files.keys()].filter((f) => f.endsWith(end)).length, bare = circuits.some((c) => c.template);
+    out.push(p(`We read ${plural(read('.circom'), 'Circom file')} and ${plural(read('.rs'), 'Rust file')}.${bare ? ' No file has a "component main" line, so we started from every template nothing else uses.' : ''}${tests ? ` We left out ${plural(tests, 'test circuit')}.` : ''}`));
+  }
+  if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254 types or sizes. The move rewrites ${files === 1 ? 'it' : 'them'} and lists any line it leaves for you.`));
+  if (can || stop) out.push(p('This page only reads the code. The move also compiles it on both curves. ', el('a', { href: '#move', textContent: 'How to move it' })));
   return out;
 }
 
@@ -87,7 +96,9 @@ async function check(value, net) {
   value = value.trim();
   res.replaceChildren(); delete res.dataset.done;
   say(START.h, START.p);
-  if (!value) { res.append(p('Paste a contract ID, a GitHub link or a circuit first.')); box.focus(); return; }
+  const wrong = value ? mistake(value) : 'Paste a contract ID, a GitHub link or a circuit first.';
+  err.textContent = wrong ?? '';
+  if (wrong) { drawWall(); box.focus(); return; }
   btn.disabled = true; btn.textContent = 'Checking';
   const kind = kindOf(value);
   $('#lead').textContent = { contract: `Reading the contract from Stellar ${net}`, github: 'Reading the project from GitHub', code: 'Reading the circuit' }[kind];
@@ -111,7 +122,7 @@ async function check(value, net) {
   } catch (e) {
     if (mine !== turn) return;
     say(START.h, START.p);
-    res.replaceChildren(p(e instanceof TypeError ? 'Could not connect. Check your connection and try again.' : e.message));
+    err.textContent = e instanceof TypeError ? 'Could not connect. Check your connection and try again.' : e.message;
   } finally { if (mine === turn) { btn.disabled = false; btn.textContent = 'Check it'; drawWall(); } }
 }
 
@@ -121,7 +132,7 @@ function fit() {
   box.classList.toggle('code', code);
   box.style.height = 'auto';
   box.style.height = `${Math.min(box.scrollHeight + 4, code ? 260 : 60)}px`;
-  $('#net').hidden = !!box.value.trim() && kindOf(box.value.trim()) !== 'contract';
+  $('#net').hidden = !/^c\w*$/i.test(box.value.trim());
 }
 function run(value, net = 'mainnet') {
   box.value = value;

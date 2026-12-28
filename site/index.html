@@ -20,7 +20,7 @@
   <div class="sign-text" id="answer">
     <p class="brand">Exit254</p>
     <h1 id="headline" aria-live="polite">Get your Stellar ZK app off BN254</h1>
-    <p class="lead" id="lead">Many private apps on Stellar trust proofs on a curve called BN254. In December the Ethereum Foundation said to treat it as insecure. Find out if yours does, and which lines stop it from leaving.</p>
+    <p class="lead" id="lead">Many private apps on Stellar trust proofs on a curve called BN254. In December the Ethereum Foundation said to treat it as insecure. Stellar already has a stronger one, BLS12-381. Find out if your app can move, and which lines stop it.</p>
     <div id="result"></div>
     <form id="check" novalidate>
       <label for="cid">Contract ID, GitHub link or circuit</label>
@@ -28,13 +28,14 @@
         <textarea id="cid" name="cid" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste one here"></textarea>
         <button type="submit">Check it</button>
       </div>
-      <fieldset id="net">
+      <p id="error" role="alert"></p>
+      <fieldset id="net" hidden>
         <legend class="vh">Network</legend>
         <label><input type="radio" name="net" value="mainnet" checked> Mainnet</label>
         <label><input type="radio" name="net" value="testnet"> Testnet</label>
       </fieldset>
     </form>
-    <p class="try"><button type="button" class="big" id="tryBad">Try an exposed contract</button> <span>or <button type="button" class="link" id="tryGood">one that was moved</button>, <button type="button" class="link" id="tryApp">a public app's code</button>, <button type="button" class="link" id="tryTrap">a circuit that can't move yet</button></span></p>
+    <p class="try"><button type="button" class="big" id="tryBad">Try a real contract</button> <span>or <button type="button" class="link" id="tryGood">one that was moved</button>, <button type="button" class="link" id="tryApp">a public app's code</button>, <button type="button" class="link" id="tryTrap">a circuit that can't move yet</button></span></p>
   </div>
   <svg class="door" viewBox="0 0 240 300" aria-hidden="true">
     <path class="frame" d="M70 20h150v260H70z"/>
@@ -47,7 +48,7 @@
   <h2>26 live mainnet contracts still check BN254 proofs</h2>
   <p>Another 39 store the address of one, so a forged proof could reach them too. Each square is one contract program ever uploaded to Stellar mainnet. The marked ones check BN254 proofs.</p>
   <figure>
-    <canvas id="wall" role="img" aria-label="6,650 small squares, one per contract program. 97 are dark: they check BN254 proofs."></canvas>
+    <canvas id="wall" role="img" aria-label="6,650 small squares, one per contract program. 97 are marked: they check BN254 proofs."></canvas>
     <figcaption id="wallcap"></figcaption>
   </figure>
   <p>Together they hold about 2,882 XLM and 106 USDC. That makes now the cheap time to move.</p>
@@ -64,7 +65,7 @@
     <thead><tr><th scope="col">AgentVault's own tests</th><th scope="col">On BN254</th><th scope="col">After the move</th></tr></thead>
     <tbody><tr><th scope="row">Contracts</th><td>35 of 35 pass</td><td>35 of 35 pass</td></tr><tr><th scope="row">Prover</th><td>12 of 12 pass</td><td>12 of 12 pass</td></tr></tbody>
   </table>
-  <p>Exit254 rewrote 43 lines in 4 contract files, 9 of them point sizes in the tests. We changed 3 JavaScript files by hand, about 45 lines, because the move does not touch client code. <a href="https://github.com/safwaankira/exit254/tree/main/bench/agentvault">See every change and run it yourself</a></p>
+  <p>Exit254 rewrote 43 lines in 4 contract files, 9 of them point sizes in the tests. We changed 3 TypeScript and JavaScript files by hand, about 45 lines, because the move does not touch client code. Then we made new test keys and AgentVault's own script wrote them into the contract. <a href="https://github.com/safwaankira/exit254/tree/main/bench/agentvault">See every change and run it yourself</a></p>
 </section>
 
 <section>
@@ -88,13 +89,13 @@
 <section id="move">
   <h2>Move your project</h2>
   <p>You need Node 20 or newer. The circuit compiler comes with it.</p>
+  <pre tabindex="0"><code>npx github:safwaankira/exit254 check your-project
+npx github:safwaankira/exit254 move your-project --out your-project-moved</code></pre>
+  <p>Or clone it and watch it move a small app first:</p>
   <pre tabindex="0"><code>git clone https://github.com/safwaankira/exit254 &amp;&amp; cd exit254
 npm install
-npm run demo
-
-node bin/exit254.js check ../your-project
-node bin/exit254.js move ../your-project --out ../your-project-moved</code></pre>
-  <h3>What a move does not do</h3>
+npm run demo</code></pre>
+  <h3 id="limits">What a move does not do</h3>
   <ul>
     <li>It does not move Noir or RISC Zero proofs. They need a change in those tools first.</li>
     <li>Old Merkle roots and commitments don't carry over. Start a fresh tree, or let people withdraw and deposit again.</li>
