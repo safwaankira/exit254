@@ -6,7 +6,7 @@ import { fromGitHub, kindOf, mistake, pasted, TRAP } from './source.js';
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const num = (n) => n.toLocaleString('en-US');
-const [mainnet, apps, testnet, forged, noirRuns] = await Promise.all(['mainnet', 'apps', 'testnet', 'forge', 'noir'].map((f) => fetch(`${f}.json`).then((r) => r.json())));
+const [mainnet, apps, testnet, forged, noirApps, noirMoves] = await Promise.all(['mainnet', 'apps', 'testnet', 'forge', 'noir-apps', 'noir-moves'].map((f) => fetch(`${f}.json`).then((r) => r.json())));
 
 /* The sign */
 const START = { h: $('#headline').textContent, p: $('#lead').textContent };
@@ -54,7 +54,7 @@ function circuit(c, src) {
     const some = all.slice(0, 3);
     li.append(el('figure', { className: all[0].level },
       el('pre', { tabIndex: 0 }, el('code', { textContent: some.map(quote).join('\n') })),
-      el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].what === 'circomlib Poseidon' ? 'Exit254 swaps this hash for you.' : all[0].undefined ? `${src.pasted ? 'This' : 'What it calls'} is defined somewhere else${src.pasted ? '' : ', probably a package that is not in the repo'}.` : all[0].why}`),
+      el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].level === 'swap' ? 'Exit254 swaps this hash for you.' : all[0].undefined ? `${src.pasted ? 'This' : 'What it calls'} is defined somewhere else${src.pasted ? '' : ', probably a package that is not in the repo'}.` : all[0].why}`),
       all[0].fix ? el('p', {}, el('b', { textContent: 'What to do: ' }), all[0].fix) : ''));
   }
   if (c.via?.length) li.append(p(`It uses ${c.via.join(', ')}, which only works on BN254.`));
@@ -66,12 +66,13 @@ function circuit(c, src) {
 
 /** A project written in Noir. */
 function noirProject(src, packs, files) {
-  const stuck = packs.filter((n) => n.verdict === 'stop'), unread = packs.filter((n) => n.verdict === 'unknown'), list = [...stuck, ...unread, ...packs.filter((n) => n.verdict === 'clear')].map((n) => circuit({ ...n, main: n.package === '.' ? 'This program' : n.package }, src));
-  say(stuck.length && packs.length === 1 ? 'This Noir code needs a change to leave' : stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : unread.length ? 'We could not read all of it' : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : unread.length ? 'This code imports packages from other projects. Check those too, because they may only work on BN254.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
+  const stuck = packs.filter((n) => n.verdict === 'stop'), can = packs.filter((n) => n.verdict === 'movable'), unread = packs.filter((n) => n.verdict === 'unknown'), list = [...stuck, ...unread, ...can, ...packs.filter((n) => n.verdict === 'clear')].map((n) => circuit({ ...n, main: n.package === '.' ? 'This program' : n.package }, src));
+  say(stuck.length && packs.length === 1 ? 'This Noir code needs a change to leave' : stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : unread.length ? 'We could not read all of it' : can.length ? 'This Noir code can move' : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : unread.length ? 'This code imports packages from other projects. Check those too, because they may only work on BN254.' : can.length ? 'Its hash was made for BN254. Exit254 swaps it for the one Stellar has on BLS12-381. Nothing else we found blocks it.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
   const out = [el('ul', { className: 'found' }, ...list.slice(0, 4))];
   if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See ${plural(list.length - 4, 'more package')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
   if (src.note) out.push(p(src.note));
   if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254 too. The contract needs a new verifier.`));
+  if (stuck.length && can.length) out.push(p(`${can.length === 1 ? 'One other package needs' : `${can.length} other packages need`} only a new hash, which Exit254 swaps for you.`));
   out.push(p(el('a', { href: '#noir', textContent: 'How Noir can leave' })));
   return out;
 }
@@ -189,9 +190,10 @@ forgeBtn.onclick = async () => {
   forgeBtn.disabled = false; forgeBtn.textContent = 'Forge it again';
 };
 
-/* Noir proofs on Stellar */
-const PLAIN = { howl_withdraw: 'Howl, private withdrawal', howl_deposit: 'Howl, private deposit', bounded_vec_extend_from_bounded_vec: 'Noir test program, biggest circuit' };
-$('#noirRuns tbody').append(...Object.keys(PLAIN).map((k) => noirRuns.programs.find((r) => r.name === k)).map((r) => el('tr', {}, el('th', { scope: 'row', textContent: PLAIN[r.name] }), el('td', { textContent: num(r.constraints) }), el('td', { textContent: r.publicInputs }), el('td', {}, el('a', { href: `https://stellar.expert/explorer/testnet/tx/${r.tx}`, textContent: 'accepted' })))));
+/* Noir apps, moved */
+const total = (k) => noirApps.reduce((n, a) => n + a[k], 0), built = noirMoves.build.filter((b) => b.result === 'compiles');
+$('#noirLead').textContent = `We read ${total('programs')} Noir programs in ${noirApps.length} public Stellar apps. ${total('moves') + total('blocked')} are tied to BN254. In ${total('moves')} of them the only thing in the way is a hash, and Exit254 swaps it. ${built.length} of those then compile on BLS12-381.`;
+$('#noirRuns tbody').append(...noirMoves.proofs.map((r) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: `https://github.com/${r.repo}/tree/${r.commit}/${r.program}`, textContent: r.repo.split('/')[1] })), el('td', { textContent: r.rule }), el('td', {}, el('a', { href: `https://stellar.expert/explorer/testnet/tx/${r.tx}`, textContent: 'accepted' })), el('td', { textContent: 'no proof' }))));
 
 /* The wall: 6,650 programs */
 const wall = $('#wall'), bits = mainnet.exposedAt;

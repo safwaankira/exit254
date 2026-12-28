@@ -2,7 +2,7 @@
 
 Run `npm install`, then `npm run demo` (seconds, no keys) and `npm test`.
 
-To move a project off BN254:
+To move a project off BN254 (Circom, or Noir through nbls):
 1. `node bin/exit254.js check <folder> --json`. Findings: `swap` is handled by the tool, `stop` needs a human decision, `todo` is code around the circuit.
 2. `node bin/exit254.js move <folder> --out <new folder>`. Never point `--out` at the original.
 3. Regenerate the verifying key and test proofs, then run the project's own tests. They decide whether the move worked.

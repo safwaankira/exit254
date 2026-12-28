@@ -108,3 +108,17 @@ fn stellar_hashes_like_the_circuit_for_1_to_16_inputs() {
     }
     assert_eq!(checked, 16);
 }
+
+/// The Poseidon2 that moved Noir apps use (noir/exit254_poseidon2) gives the same hash as Stellar's own.
+/// The numbers come from src/poseidon2.js, which reads the constants out of the Noir file.
+#[test]
+fn stellar_and_the_moved_noir_apps_share_one_poseidon2() {
+    use soroban_poseidon::poseidon2_hash;
+    use soroban_sdk::crypto::bls12_381::Bls12381Fr;
+    let e = Env::default();
+    e.cost_estimate().budget().reset_unlimited();
+    for line in include_str!("poseidon2.txt").lines() {
+        let (inputs, want) = line.split_once(' ').unwrap();
+        assert_eq!(poseidon2_hash::<4, Bls12381Fr>(&e, &list(&e, inputs)), num(&e, want));
+    }
+}

@@ -732,6 +732,7 @@ checksum = "40404c3f5f511ec4da6fe866ddf6a717c309fdbb69fbbad7b0f3edab8f2e835f"
 name = "exit254-verifier"
 version = "0.1.0"
 dependencies = [
+ "soroban-poseidon",
  "soroban-sdk",
 ]
 
@@ -1765,6 +1766,15 @@ dependencies = [
  "stellar-xdr",
  "thiserror",
  "wasmparser",
+]
+
+[[package]]
+name = "soroban-poseidon"
+version = "30.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "96e2416091aa716067ae2fb1e1e375f4404d7939d27bf5f49ff5e421d5b39815"
+dependencies = [
+ "soroban-sdk",
 ]
 
 [[package]]

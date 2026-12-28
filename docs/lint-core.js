@@ -220,7 +220,7 @@ export const NOT_A_POINT = /sig|ed25519|secp256|pub_?key|public_?key|sha512|dige
 const CODE_RULES = [
   ['.rs', /\bcrypto::bn254\b|\bBn254(?:Fr|Fp|G1Affine|G2Affine)?\b|\.bn254\(\)|\bBN254_\w+/g, 'BN254 in the contract', 'Use the bls12_381 types and calls.'],
   ['.rs', /\bBytesN<(?:64|128)>|\[(?:u8|0u8|0); (?:64|128)\]/g, 'BN254 point size', 'BLS12-381 points are 96 and 192 bytes.', /bn254/i],
-  ['.rs', /\bultrahonk_soroban_verifier\b|\bUltraHonk\w*Verifier\b/g, 'Noir verifier on BN254', 'It checks UltraHonk proofs, which are made on BN254. A Noir proof on BLS12-381 needs a Groth16 verifier, such as contracts/verifier.'],
+  ['.rs', /\bultrahonk_(?:soroban|rust)_verifier\b|\bUltraHonk\w*Verifier\b/gi, 'Noir verifier on BN254', 'It checks UltraHonk proofs, which are made on BN254. A Noir proof on BLS12-381 needs a Groth16 verifier, such as contracts/verifier.'],
   ['.rs', /0x30,\s*0x64,\s*0x4e,\s*0x72|0x72,\s*0x4e,\s*0x64,\s*0x30|30644e72_?e131a029|21888242871839275222246405745257275088/gi, 'BN254 modulus', 'Range check against the wrong field size.'],
   ['.js', /['"]circomlibjs['"]/g, 'circomlibjs', 'Hashes with BN254 constants. Use the hash that ships with Exit254.'],
   ['.js', /['"`](?:bn128|bn254|alt_bn128)['"`]/gi, 'curve name', 'Ask the prover for bls12381.'],
@@ -248,17 +248,63 @@ export const isLibraryCopy = (f) => `/${f}`.includes('/circomlib/circuits/');
 // Noir. Its compiler targets BN254, and these parts of its library only make sense there.
 const GRUMPKIN = 'Works on Grumpkin, a curve that only pairs up with BN254.';
 const NOIR_RULES = [
-  ['stop', /\b(?:std::hash::)?poseidon2_permutation\b|\bPoseidon2\s*::|\bPoseidon2Hasher\b|\bposeidon2::(?!bls)\w+/g, 'Poseidon2', 'The built-in Poseidon2 has BN254 constants.', 'Use a Poseidon2 written in Noir with BLS12-381 constants.'],
   ['stop', /\bposeidon::(?:bn254|poseidon)\b|\bbn254::(?:hash|sponge)_?\w*/g, 'Poseidon', 'This Poseidon has BN254 constants.', 'Use a Poseidon written in Noir with BLS12-381 constants.'],
   ['stop', /\bmimc(?:_bn254)?::|\bmimc_bn254\b/g, 'MiMC', 'Its constants and exponent were chosen for BN254.', 'Use a hash with BLS12-381 constants.'],
   ['stop', /\bpedersen_(?:hash|commitment)\w*|\bderive_generators\b/g, 'Pedersen', GRUMPKIN, 'Use a hash with BLS12-381 constants.'],
   ['stop', /\bmulti_scalar_mul\b|\bfixed_base_scalar_mul\b|\bembedded_curve_add\w*|\bEmbeddedCurvePoint\s*::\s*generator\b/g, 'Grumpkin points', GRUMPKIN, 'Use Jubjub, the curve made for BLS12-381.'],
   ['stop', /\b(?:schnorr|eddsa|babyjub\w*|baby_jub\w*)\s*::|\beddsa_\w*verify\w*/gi, 'curve signature', 'Signs on a curve built for BN254.', 'Use Jubjub, the curve made for BLS12-381.'],
   ['stop', /\bverify_proof_with_type\b|\bverify_honk_proof\w*|\bstd::verify_proof\b/g, 'a proof inside the proof', 'The inner proof is a BN254 proof.', 'Check the inner proof in the contract instead.'],
+  ['stop', /\bto_[lb]e_bits(?:\s*::\s*<\s*254\s*>|\s*\(\s*254\b)|\bassert_max_bit_size\s*::\s*<\s*254\s*>/g, '254 bits', 'BLS12-381 numbers need 255 bits, so honest proofs would fail.', 'Use 255 bits.'],
   ['stop', /#\[field\(bn254\)\]|\bfield::bn254\b/g, 'BN254-only code', 'This part is written for the BN254 field.', 'Add a version for bls12_381.'],
   ['look', /\bEmbeddedCurve(?:Point|Scalar)\b/g, 'the curve point type', 'Fine if it only carries two numbers. Adding or multiplying these points uses Grumpkin.'],
   ['look', /\b(?:keccak256|keccakf1600|sha256(?:_\w+)?|blake2s|blake3|verify_signature)\s*\(/g, 'a built-in hash or signature', 'It means the same on any field. The BLS12-381 route for Noir does not have it built in yet.'],
 ];
+
+/** The arguments of a call, given the text right after its opening bracket. */
+function callArgs(s) {
+  const out = [''];
+  let depth = 0;
+  for (const ch of s) {
+    if (depth === 0 && ch === ')') return out.map((x) => x.trim()).filter(Boolean);
+    if ('([{'.includes(ch)) depth++; else if (')]}'.includes(ch)) depth--;
+    if (depth === 0 && ch === ',') out.push(''); else out[out.length - 1] += ch;
+  }
+  return [];
+}
+
+const OURS = 'exit254_poseidon2', BUILT_IN = /\b(?:std::hash|poseidon)::(?:poseidon2|\{[^}]*poseidon2)/;
+/**
+ * Points a Noir file at the BLS12-381 Poseidon2 that Exit254 adds.
+ * Gives the new text, undefined when the file does not use the built-in one, or null when it uses it in a way we can't swap.
+ */
+export function swapPoseidon2(src) {
+  if (!BUILT_IN.test(strip(src))) return undefined;
+  let bad = false;
+  let out = src
+    .replace(/\b(?:dep::)?(?:std::hash|poseidon)::poseidon2::(?=Poseidon2\b|\{\s*Poseidon2\s*,?\s*\})/g, `${OURS}::`)
+    .replace(/\b(?:dep::)?std::hash::poseidon2_permutation\b/g, `${OURS}::poseidon2_permutation`)
+    .replace(/\buse\s+(?:dep::)?std::hash::\{([^{}]*)\}\s*;/g, (all, list) => {
+      const names = list.split(',').map((x) => x.trim()).filter(Boolean), rest = names.filter((x) => x !== 'poseidon2_permutation');
+      return rest.length === names.length ? all : `use ${OURS}::poseidon2_permutation;${rest.length ? ` use std::hash::{${rest.join(', ')}};` : ''}`;
+    });
+  // Newer Noir takes only the state, older Noir also its size. Ours takes both, and only a state of 4.
+  out = out.replace(/(?<!\bfn\s+)\bposeidon2_permutation\s*\(/g, (all, at, whole) => {
+    const args = callArgs(whole.slice(at + all.length));
+    if (args.length === 1) return `${all}/*one*/`;
+    if (args.length !== 2 || args[1] !== '4') bad = true;
+    return all;
+  });
+  for (let at; (at = out.indexOf('/*one*/')) >= 0;) {
+    const body = out.slice(at + 7);
+    let end = 0, depth = 0;
+    while (depth || body[end] !== ')') { if ('([{'.includes(body[end])) depth++; else if (')]}'.includes(body[end])) depth--; end++; }
+    out = `${out.slice(0, at)}${body.slice(0, end).replace(/,\s*$/, '')}, 4${body.slice(end)}`;
+  }
+  const s = strip(out);
+  return bad || BUILT_IN.test(s) || /\bPoseidon2\s*::\s*(?!hash\b)\w+/.test(s) ? null : out;
+}
+/** Does this file still need the outside `poseidon` package once the hash is swapped? */
+const needsPoseidon = (src) => /\bposeidon::/.test(strip(swapPoseidon2(src) ?? src));
 
 /** Noir code, one entry for each package. Test functions don't count. */
 export function lintNoir(disk) {
@@ -283,6 +329,7 @@ export function lintNoir(disk) {
     if (disk.read(file).length > 2_000_000) continue;
     pack.files++;
     if (asked.has(file)) pack.asked = true;
+    if (needsPoseidon(disk.read(file))) pack.poseidon = true;
     let s = strip(disk.read(file));
     for (const m of [...s.matchAll(/#\[test\b[^\n]*\][^{]*\{/g)].reverse()) {
       let i = m.index + m[0].length, depth = 1;
@@ -290,9 +337,9 @@ export function lintNoir(disk) {
       s = s.slice(0, m.index) + s.slice(m.index, i).replace(/[^\n]/g, ' ') + s.slice(i);
     }
     const add = (level, at, what, why, fix, lines = 1) => pack.findings.push({ level, file: inside(disk.root, file), line: lineOf(s, at), lines, what, why, ...(fix && { fix }) });
+    const hash = swapPoseidon2(s);
+    if (hash !== undefined) add(hash ? 'swap' : 'stop', s.search(BUILT_IN), 'Poseidon2', hash ? 'The built-in Poseidon2 has BN254 constants. Replaced with the BLS12-381 set, same calls.' : 'The built-in Poseidon2 has BN254 constants, and this file uses it in a way Exit254 does not swap.', hash ? undefined : 'Use a Poseidon2 written in Noir with BLS12-381 constants.');
     for (const [level, re, what, why, fix] of NOIR_RULES) {
-      // A project's own permutation, imported under the built-in's name, is not the built-in.
-      if (what === 'Poseidon2' && /\bas\s+poseidon2_permutation\b|\bfn\s+poseidon2_permutation\b/.test(s)) continue;
       if (what === 'BN254-only code' && /#\[field\(bls12_381\)\]/.test(s)) continue;
       if (what === 'the curve point type' && pack.findings.some((f) => f.what === 'Grumpkin points' && f.file === inside(disk.root, file))) continue;
       const spots = [...s.matchAll(re)].filter((m) => !/^\s*(?:pub(?:\(crate\))?\s+)?mod\b/.test(s.slice(s.lastIndexOf('\n', m.index) + 1)));
@@ -305,13 +352,15 @@ export function lintNoir(disk) {
     else if (!bls && old.length) add('look', old[0].at, `${old.length} large constant${old.length > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again after the move.');
   }
   // A package is only clear when everything it imports was read and is clear too.
-  return [...packs].filter(([h, p]) => p.asked && (h !== stray || !homes.length || p.findings.some((f) => f.level === 'stop'))).reverse().map(([h, { asked: _, ...p }]) => {
+  return [...packs].filter(([h, p]) => p.asked && (h !== stray || !homes.length || p.findings.some((f) => f.level === 'stop'))).reverse().map(([h, { asked: _, poseidon: _p, ...p }]) => {
     const seen = new Set([h]), unread = new Set(), via = [];
+    let swaps = p.findings.some((f) => f.level === 'swap');
     for (const at of seen) for (const n of needs.get(at)) {
+      if (n.name === 'poseidon' && !packs.get(at).poseidon) continue;
       if (!n.home) unread.add(n.name);
-      else if (!seen.has(n.home)) { seen.add(n.home); if (packs.get(n.home).findings.some((f) => f.level === 'stop')) via.push(packs.get(n.home).package); }
+      else if (!seen.has(n.home)) { seen.add(n.home); if (packs.get(n.home).findings.some((f) => f.level === 'swap')) swaps = true; if (packs.get(n.home).findings.some((f) => f.level === 'stop')) via.push(packs.get(n.home).package); }
     }
-    return { ...p, via, unread: [...unread], verdict: via.length || p.findings.some((f) => f.level === 'stop') ? 'stop' : unread.size ? 'unknown' : 'clear' };
+    return { ...p, via, unread: [...unread], verdict: via.length || p.findings.some((f) => f.level === 'stop') ? 'stop' : unread.size ? 'unknown' : swaps ? 'movable' : 'clear' };
   });
 }
 

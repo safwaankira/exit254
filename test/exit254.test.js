@@ -295,9 +295,9 @@ test('Noir: the linter marks what is tied to BN254, and not a project\'s own rep
 
 test('Noir: single files, src folders, packages without a type and pasted code are all read', async () => {
   const bad = 'fn main(x: Field) { let h = std::hash::poseidon2_permutation([x, 0, 0, 0], 4); }', d = project({ 'app/Nargo.toml': '[package]\nname = "edge"\n', 'app/src/main.nr': bad, 'loose/x.nr': bad });
-  for (const at of ['', 'app', 'app/src', 'app/src/main.nr', 'loose', 'loose/x.nr']) assert.ok(lintRepo(path.join(d, at)).noir.some((p) => p.verdict === 'stop'), at || 'whole project');
+  for (const at of ['', 'app', 'app/src', 'app/src/main.nr', 'loose', 'loose/x.nr']) assert.ok(lintRepo(path.join(d, at)).noir.some((p) => p.verdict === 'movable'), at || 'whole project');
   const { pasted } = await import('../docs/source.js'), { lintProject } = await import('../src/lint-core.js');
-  assert.equal(lintProject(pasted(bad).disk, new Map()).noir[0].verdict, 'stop');
+  assert.equal(lintProject(pasted(bad).disk, new Map()).noir[0].verdict, 'movable');
   const both = project({ 'Nargo.toml': '[package]\nname = "both"\n', 'src/main.nr': `#[field(${R_BN254})]\nfn a() {}\n#[field(${R_BLS})]\nfn a() {}\nfn main() {}` });
   assert.equal(lintRepo(both).noir[0].verdict, 'clear');
 });
@@ -321,4 +321,28 @@ test('simulate: asks the next node when one is down, and says so when none answe
     globalThis.fetch = async () => { throw new TypeError('down'); };
     await assert.rejects(simulate('testnet', demo.thief, demo.token, 'x', []), /Could not reach/);
   } finally { globalThis.fetch = real; }
+});
+
+test('Noir move: swaps the hash and nothing else, and the result checks clean', async () => {
+  const { move } = await import('../src/move.js'), { permutation } = await import('../src/poseidon2.js');
+  // The HorizenLabs reference answer for 0, 1, 2, 3
+  assert.equal(permutation([0, 1, 2, 3])[0], 0x28ff6c4edf9768c08ae26290487e93449cc8bc155fc2fad92a344adceb3ada6dn);
+  const d = project({
+    'app/Nargo.toml': '[package]\nname = "app"\ntype = "bin"\n\n[dependencies]\nposeidon = { tag = "v0.1.1", git = "https://github.com/noir-lang/poseidon" }\nlib = { path = "../lib" }\n',
+    'app/src/main.nr': 'use dep::poseidon::poseidon2::Poseidon2;\nfn main(x: Field) {\n  let a = Poseidon2::hash([x, lib::two(x)], 2);\n}\n',
+    'lib/Nargo.toml': '[package]\nname = "lib"\ntype = "lib"\n', 'lib/src/lib.nr': 'use std::hash::{poseidon2_permutation, sha256};\npub fn two(x: Field) -> Field { poseidon2_permutation([x, 0, 0, 0])[0] }\n',
+    'verifier/src/lib.rs': 'use ultrahonk_soroban_verifier::UltraHonkVerifier;\nuse soroban_sdk::crypto::bn254::Bn254G1Affine;\n',
+    'odd/Nargo.toml': '[package]\nname = "odd"\ntype = "bin"\n', 'odd/src/main.nr': 'use dep::lib::two;\nfn main(x: Field) { let a = std::hash::poseidon2_permutation([x, 0, 0, 0, 0], 5); }\n',
+  }), out = tmp();
+  const before = Object.fromEntries(move(d, out).noir.map((p) => [p.package, p.verdict]));
+  assert.deepEqual(before, { app: 'movable', lib: 'movable', odd: 'stop' });
+  const read = (f) => fs.readFileSync(path.join(out, 'project', f), 'utf8');
+  assert.equal(read('app/src/main.nr'), 'use exit254_poseidon2::Poseidon2;\nfn main(x: Field) {\n  let a = Poseidon2::hash([x, lib::two(x)], 2);\n}\n');
+  assert.match(read('lib/src/lib.nr'), /^use exit254_poseidon2::poseidon2_permutation; use std::hash::\{sha256\};\n.*poseidon2_permutation\(\[x, 0, 0, 0\], 4\)\[0\]/);
+  assert.match(read('verifier/src/lib.rs'), /bn254::Bn254G1Affine/);
+  assert.match(read('odd/src/main.nr'), /^use lib::two;\n/);
+  assert.match(read('app/Nargo.toml'), /exit254_poseidon2 = \{ path = "\.\.\/exit254_poseidon2" \}/);
+  assert.doesNotMatch(read('app/Nargo.toml'), /noir-lang/);
+  const after = Object.fromEntries(lintRepo(path.join(out, 'project')).noir.map((p) => [p.package, p.verdict]));
+  assert.deepEqual([after.app, after.lib, after.odd], ['clear', 'clear', 'stop']);
 });

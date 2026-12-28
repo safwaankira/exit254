@@ -50,13 +50,17 @@ export function leftovers(before, after) {
   return strip(after).split('\n').flatMap((l, i) => LEFT.filter(([re]) => re.test(l)).slice(0, 1).map(([, why]) => ({ line: i + 1, why })));
 }
 
+// UltraHonk, Noir's own proof type, is only made on BN254. Rewriting its verifier would give one that checks nothing real.
+const HONK = /ultrahonk|sumcheck|shplemini/i;
+
 export function moveContracts(root, out) {
   const changed = [];
   for (const f of walk(root, ['.rs', 'Cargo.toml', 'Cargo.lock'])) {
-    const a = fs.readFileSync(f, 'utf8'), b = f.endsWith('.rs') ? moveRust(a) : a;
+    const a = fs.readFileSync(f, 'utf8'), honk = f.endsWith('.rs') && HONK.test(f + strip(a)), b = f.endsWith('.rs') && !honk ? moveRust(a) : a;
     const rel = path.relative(root, f), to = path.join(out, rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, b);
+    if (honk) { changed.honk = [...(changed.honk ?? []), rel]; continue; }
     const left = f.endsWith('.rs') ? leftovers(a, b) : [];
     if (a !== b || left.length) {
       const y = b.split('\n');

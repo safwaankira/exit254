@@ -16,3 +16,10 @@ const K = path.join(import.meta.dirname, '../examples/quiet-limit-moved/keys'), 
 const e = encoder('bls12381'), v = e.vk(j('vk.json')), p = e.proof(j('proof.json'));
 fs.writeFileSync(path.join(import.meta.dirname, '../contracts/verifier/tests/proof.txt'),
   [v.alpha, v.beta, v.gamma, v.delta, v.ic.join(','), p.a, p.b, p.c, j('public.json').map((x) => BigInt(x).toString(16).padStart(64, '0')).join(',')].join('\n') + '\n');
+
+// poseidon2.txt: inputs and the hash that Stellar's own library must also return.
+const { poseidon2 } = await import('../src/poseidon2.js'), word = (n) => n.toString(16).padStart(64, '0');
+fs.writeFileSync(path.join(import.meta.dirname, '../contracts/verifier/tests/poseidon2.txt'), `${Array.from({ length: 8 }, (_, n) => {
+  const a = Array.from({ length: n + 1 }, (_, i) => BigInt(i + 1) * 7n ** BigInt(30 + i));
+  return `${a.map(word).join(',')} ${word(poseidon2(a))}`;
+}).join('\n')}\n`);

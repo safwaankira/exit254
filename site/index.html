@@ -80,15 +80,12 @@
 </section>
 
 <section id="noir">
-  <h2>Noir proofs can leave too</h2>
-  <p>Noir proves on BN254, and Stellar's Noir verifiers check BN254. A new tool called <a href="https://github.com/hisoka-io/noir-groth16-bls12-381">nbls</a> builds Noir programs on BLS12-381, but only for Ethereum. Exit254 turns its keys and proofs into the form Stellar reads.</p>
-  <p>We took all 11 proofs nbls publishes and checked them on Stellar testnet. All 11 were accepted, and all 11 were refused once we changed them.</p>
-  <table class="tests" id="noirRuns">
-    <thead><tr><th scope="col">Noir program</th><th scope="col">Constraints</th><th scope="col">Public inputs</th><th scope="col">On Stellar</th></tr></thead>
-    <tbody></tbody>
-  </table>
-  <p>We read the 179 programs in 40 public Stellar apps written in Noir. 124 of them, in 36 apps, use something that only works on BN254, usually the Poseidon2 hash. Paste your app's GitHub link above and Exit254 marks the lines to change.</p>
-  <p class="note">nbls is experimental, its keys are for testing, and we ran its published proofs, not the tool itself. The proof type changes from UltraHonk to Groth16, so each program needs its own trusted setup and the contract needs our verifier.</p>
+  <h2>Noir apps can leave too</h2>
+  <p id="noirLead"></p>
+  <p>We wrote inputs for one program in each of 8 apps. Stellar testnet accepted every honest proof. Every input that broke the program's rule failed before there was a proof.</p>
+  <div class="scroll"><table id="noirRuns"><thead><tr><th scope="col">App</th><th scope="col">Its rule</th><th scope="col">Honest proof</th><th scope="col">Rule broken</th></tr></thead><tbody></tbody></table></div>
+  <p>Exit254 swaps the hash, Noir's Poseidon2, for the one Stellar has on BLS12-381, so a contract can work out the same hash on chain. A separate tool, <a href="https://github.com/hisoka-io/noir-groth16-bls12-381">nbls</a>, builds the moved program, and Exit254 turns its key and proof into the form Stellar reads.</p>
+  <p class="note">nbls is experimental and its keys are for testing. The proof type changes from UltraHonk to Groth16, so each program needs its own trusted setup and the contract needs our verifier. We ran these apps' circuits with inputs of our own, not the whole apps.</p>
 </section>
 
 <section>
@@ -120,7 +117,7 @@ npm install
 npm run demo</code></pre>
   <h3 id="limits">What a move does not do</h3>
   <ul>
-    <li>It does not rewrite Noir code. It marks the lines, and <a href="#noir">carries the finished proof to Stellar</a>.</li>
+    <li>In Noir code it swaps the Poseidon2 hash and nothing else. Other BN254 code is marked for you to change.</li>
     <li>It does not move RISC Zero proofs. That needs a change in RISC Zero first.</li>
     <li>Old Merkle roots and commitments don't carry over. Start a fresh tree, or let people withdraw and deposit again.</li>
     <li>The keys it makes are for testing. Real money needs a real trusted setup and a review.</li>

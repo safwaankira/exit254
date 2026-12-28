@@ -12,7 +12,7 @@ On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/20
 
 **The proof it works:** we moved [AgentVault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd), a Stellar auction app we did not write, and ran its own tests. All 35 contract tests and all 12 prover tests pass before the move and after it.
 
-**Who it is for:** anyone with a zero-knowledge app on Stellar. Circom apps get moved. Noir apps get the lines to change, and a way to check the new proof on Stellar. Any live contract gets checked.
+**Who it is for:** anyone with a zero-knowledge app on Stellar. Circom and Noir apps get moved, or get the exact lines to change. Any live contract gets checked.
 
 ## How to run
 
@@ -58,23 +58,34 @@ Two copies of [Quiet Limit](examples/quiet-limit) are live on testnet. In both, 
 
 ## Noir
 
-Noir proves on BN254, and so do the Noir verifiers on Stellar. [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381) builds Noir programs on BLS12-381 instead, but writes keys and proofs for Ethereum. Exit254 closes the gap to Stellar:
+Noir proves on BN254, and so do the Noir verifiers on Stellar. [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381), a separate project, builds Noir programs on BLS12-381, for Ethereum. Exit254 does the parts on both sides of it:
 
-1. `exit254 check <Noir project>` marks the lines that only make sense on BN254: the built-in Poseidon2, Pedersen, Grumpkin points, proofs inside proofs.
-2. You change those lines and build with nbls.
+1. `exit254 move <project>` swaps Noir's built-in Poseidon2 for a [BLS12-381 one](noir/exit254_poseidon2/src/lib.nr) with the same calls. Anything else tied to BN254, such as Pedersen or Grumpkin points, is marked for you to change.
+2. You build the result with nbls.
 3. `exit254 noir <nbls output>` turns the key and proof into Stellar's byte order, checks them with snarkjs, and prints the two commands that deploy the verifier and check the proof on chain.
 
-We did step 3 for all 11 proofs nbls publishes. Stellar testnet accepted all 11 and refused all 11 after a change.
+**On real apps.** We read 149 Noir programs in 40 public Stellar apps, the most recently updated ones we found on GitHub. 116 programs, in 36 apps, are tied to BN254. In 67 of them, from 20 apps, the hash is the only thing in the way. After the move, 58 of those 67 compile on BLS12-381. The other 9 use a type that Noir 1.0 dropped (7), or were too big for our test machine (2) ([every result](data/noir-moves.json)).
 
-| Noir program | Constraints | Public inputs | On Stellar |
-| --- | --- | --- | --- |
-| Howl, private withdrawal | 46,170 | 18 | [accepted](https://stellar.expert/explorer/testnet/tx/5909c5bad13940d81b91dd999a2b0ee5e056cec58c41cdc774e37dd1c6777855) |
-| Howl, private deposit | 10,442 | 12 | [accepted](https://stellar.expert/explorer/testnet/tx/ca6c5eedcc709b812e6e232d20c12694ffa1564c76b1935d2c78c9ad881f7507) |
-| Noir test program, biggest circuit | 184,771 | 192 | [accepted](https://stellar.expert/explorer/testnet/tx/02aa0c0d3065517a5ffd7af40a84aa34bef8e68af4f54684c12379318214c608) |
+For one program from each of 8 apps we wrote an honest input and one that breaks its main rule:
 
-**How common is it?** We read the Noir code of 40 public Stellar apps, the most recently updated ones we found on GitHub, 179 programs in all. 124 programs, in 36 of the apps, use something that only works on BN254. 11 more import a package we did not read, and in 44 we found nothing. The built-in Poseidon2 is the usual reason, in 27 apps. We read these projects and ran none of their code: [`data/noir-apps.json`](data/noir-apps.json), rebuild with `node bench/noir.mjs`.
+| App | Its rule | Constraints | Honest proof on Stellar | Rule broken |
+| --- | --- | --- | --- | --- |
+| [aidshield-zk-stellar](https://github.com/Alike001/aidshield-zk-stellar/tree/b95eb99fcc86086dfd6aa1722863904797bf0a93/circuits/aidshield) | Only people on the aid list can claim | 1,326 | [accepted](https://stellar.expert/explorer/testnet/tx/96bf64dd3fbcfc5c24ff48a00d0887038e18ed764faeb181b4d4b826ec5dd1bd) | no proof |
+| [luminar.io](https://github.com/0day-Ashish/luminar.io/tree/58c3c8f012d0af6e1c093d67ac7832fe2a94ed44/circuits/kyc_proof) | The person is over the minimum age | 1,112 | [accepted](https://stellar.expert/explorer/testnet/tx/0a69b6280a89f4e740f3dcef41a8509118e14872f66c3e98889352afe8426409) | no proof |
+| [PNLX](https://github.com/chigozzdevv/PNLX/tree/a41565b948940a825b8de801b696cb92715790b8/circuits/withdraw) | Nobody withdraws more than their note holds | 5,189 | [accepted](https://stellar.expert/explorer/testnet/tx/e79285be096e73cec2c9228483541801caf1e4ce16db8985aac7688c275a27f2) | no proof |
+| [fydel](https://github.com/ELDEVODE/fydel/tree/b3a3a90feed349439b4cb84ba3fe8941f48c4413/circuits/private_send) | A private payment creates no money | 19,628 | [accepted](https://stellar.expert/explorer/testnet/tx/113a8d0bffc0065ae852eaafacfbe5302a0858fa696daa9cf45438d6a7d1f63c) | no proof |
+| [decoy](https://github.com/capinhoooo/decoy/tree/604ab4b69a52a5d4d743d33fc8c322bc0927fcca/zk/anon_claim) | A bounty claim matches the registered code | 6,884 | [accepted](https://stellar.expert/explorer/testnet/tx/9bd1f12fb251a9b2dc37628dc30606ad64baba0514122cab49bbf99695887cbb) | no proof |
+| [nullis](https://github.com/Enoch208/nullis/tree/b6424314f764ab6573ecb4e1e8ac739fbedd118e/circuits/nullis) | Only approved members act, once each | 5,056 | [accepted](https://stellar.expert/explorer/testnet/tx/5e01c9135d28e048308267dac1bb3f916d51936904d25fab2c9169df3d23b331) | no proof |
+| [obol](https://github.com/RomarioKavin1/obol/tree/4df7b952360e6738ac5c61fb607cc1c3b7cf2c7e/circuits/liveness) | Only a registered person can check in | 11,188 | [accepted](https://stellar.expert/explorer/testnet/tx/69d4b6b12cec2e8a87f42786f8ecbef516fed42302e2d905ef9ae5c5206967b4) | no proof |
+| [cerida](https://github.com/Tofunmi1/cerida/tree/3303cc0d36f3ba3d6bfefb2a19b4a5e4a443203a/tee-zk-stellar/circuit) | An order is either long or short | 793 | [accepted](https://stellar.expert/explorer/testnet/tx/41131dd18f12b4d994ac9bf257e61d4675b9d8e37df21577e74a83f5a53a4702) | no proof |
 
-All 11: [`data/noir.json`](data/noir.json). Run it again: [`scripts/noir-testnet.mjs`](scripts/noir-testnet.mjs). The proofs and the BLS12-381 version of Howl are nbls's work, not ours, and we did not run nbls itself. It is experimental and its keys are for testing. The proof type changes from UltraHonk to Groth16, so every program needs its own trusted setup.
+**The contract can work out the same hash.** Our Poseidon2 has the same constants as Stellar's own library, and [a test](contracts/verifier/tests/verifier.rs) checks that `poseidon2_hash::<4, Bls12381Fr>` gives the same answers. So a Merkle tree kept by the contract still matches the program.
+
+**What this is not.** We ran these apps' circuits with inputs of our own, not the whole apps. nbls is experimental and its keys are for testing. The proof type changes from UltraHonk to Groth16, so every program needs its own trusted setup and the contract needs [our verifier](contracts/verifier). nbls and the apps' code ran in a throwaway cloud machine.
+
+We also checked the 11 proofs that nbls itself publishes, up to 184,771 constraints and 192 public inputs. Stellar testnet accepted all 11 and refused all 11 after a change: [`data/noir.json`](data/noir.json).
+
+Rebuild: [`survey.mjs`](bench/noir/survey.mjs), [`prepare.mjs`](bench/noir/prepare.mjs), [`box.sh`](bench/noir/box.sh) (on a throwaway machine with nbls), [`onchain.mjs`](bench/noir/onchain.mjs). Our inputs: [`cases.mjs`](bench/noir/cases.mjs).
 
 ## A whole app, moved
 
@@ -158,6 +169,8 @@ Both contracts refused a higher amount and a second use of the same proof ([`dat
 | Reading what a contract can call, from its wasm | [`src/wasm.js`](src/wasm.js) |
 | Contract ID to verdict over plain RPC, also used by the page | [`src/rpc.js`](src/rpc.js) |
 | Forging a proof from a published secret, and asking Stellar what it would do, with no wallet | [`src/curve.js`](src/curve.js), [`src/simulate.js`](src/simulate.js) |
+| Swapping the hash in a Noir project | [`swapPoseidon2`](src/lint-core.js), [`src/noir-move.js`](src/noir-move.js) |
+| Swapping the hash in a Noir project | [`swapPoseidon2`](src/lint-core.js), [`src/noir-move.js`](src/noir-move.js) |
 | Noir proofs in Stellar's byte order | [`src/noir.js`](src/noir.js) |
 | Finding what is tied to BN254, following calls. Also used by the page | [`src/lint-core.js`](src/lint-core.js) |
 | Rewriting the contract | [`src/rust.js`](src/rust.js) |
@@ -177,7 +190,7 @@ The last three need Rust 1.92 or newer.
 
 ## What it does not do
 
-- **Noir code** is marked, not rewritten. A program that imports a package from another project gets "unknown", not "clear", because that package is not read. **RISC Zero** proofs stay on BN254 until RISC Zero changes.
+- **In Noir code** only the Poseidon2 hash is swapped. The rest is marked for you. A program that imports a package from another project gets "unknown", not "clear", because that package is not read. **RISC Zero** proofs stay on BN254 until RISC Zero changes.
 - **Old state does not carry over.** Merkle roots and commitments were made with the old hash. Start a fresh tree, or drain and redeposit.
 - **Client code** is listed, not rewritten. `circomlibjs` hashes for BN254. Use [`src/poseidon.js`](src/poseidon.js).
 - **Vendored Poseidon tables in Rust** are reported, not converted. So is a direct `poseidon_permutation` call on BN254.
@@ -187,6 +200,6 @@ The last three need Rust 1.92 or newer.
 
 ## Built for Stellar Hacks: Full Orbit
 
-All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT, its constants are copied into moved projects with its licence), [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381) (MIT or Apache-2.0, one of its proofs is a [test fixture](test/fixtures/merkle_p2bls)), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
+All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT, its constants are copied into moved projects with its licence), [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381) (MIT or Apache-2.0: one of its proofs is a [test fixture](test/fixtures/merkle_p2bls), and our Noir Poseidon2 follows its permutation), [HorizenLabs Poseidon2 constants](https://github.com/HorizenLabs/poseidon2) (Apache-2.0), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
 
 MIT licensed.

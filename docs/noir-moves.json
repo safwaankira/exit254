@@ -1,0 +1,462 @@
+{
+ "network": "testnet",
+ "builtWith": "https://github.com/hisoka-io/noir-groth16-bls12-381/tree/acee1e77ba37ffa7e26e27d06a882894ace4e2a6",
+ "proofs": [
+  {
+   "repo": "Alike001/aidshield-zk-stellar",
+   "commit": "b95eb99fcc86086dfd6aa1722863904797bf0a93",
+   "program": "circuits/aidshield",
+   "rule": "Only people on the aid list can claim",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 1326,
+   "publicInputs": 2,
+   "contract": "CBSAKGXAJD3HX3E6VP3KWDYK6P6SA5KCJXXF6UQ5JQWK33SCFZTDDG6E",
+   "tx": "96bf64dd3fbcfc5c24ff48a00d0887038e18ed764faeb181b4d4b826ec5dd1bd",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "0day-Ashish/luminar.io",
+   "commit": "58c3c8f012d0af6e1c093d67ac7832fe2a94ed44",
+   "program": "circuits/kyc_proof",
+   "rule": "The person is over the minimum age",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 1112,
+   "publicInputs": 5,
+   "contract": "CD3LPRKDZJXCF4SLCJIWQT4X2BIDXA7DXTVYEJM5UJLBMT2U3UM6R3EJ",
+   "tx": "0a69b6280a89f4e740f3dcef41a8509118e14872f66c3e98889352afe8426409",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "commit": "a41565b948940a825b8de801b696cb92715790b8",
+   "program": "circuits/withdraw",
+   "rule": "Nobody withdraws more than their note holds",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 5189,
+   "publicInputs": 6,
+   "contract": "CDLRCU6GUBSM5KHAGNPOUNVVAUT2VMDIY3TTLJZ3RDG5TBOHUVOPTATY",
+   "tx": "e79285be096e73cec2c9228483541801caf1e4ce16db8985aac7688c275a27f2",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "ELDEVODE/fydel",
+   "commit": "b3a3a90feed349439b4cb84ba3fe8941f48c4413",
+   "program": "circuits/private_send",
+   "rule": "A private payment creates no money",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 19628,
+   "publicInputs": 5,
+   "contract": "CB23Y4EMNQZUF3DGABOSHAHKYVHZWCYY6BBD5OLRQHFPWUKQUG5UFMXE",
+   "tx": "113a8d0bffc0065ae852eaafacfbe5302a0858fa696daa9cf45438d6a7d1f63c",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "capinhoooo/decoy",
+   "commit": "604ab4b69a52a5d4d743d33fc8c322bc0927fcca",
+   "program": "zk/anon_claim",
+   "rule": "A bounty claim matches the registered code",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 6884,
+   "publicInputs": 6,
+   "contract": "CBQEEL4U5RE65WWVD36DFC2TAEF4GUKBM565ZTCO6TNN6GUONWFUSCL4",
+   "tx": "9bd1f12fb251a9b2dc37628dc30606ad64baba0514122cab49bbf99695887cbb",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "Enoch208/nullis",
+   "commit": "b6424314f764ab6573ecb4e1e8ac739fbedd118e",
+   "program": "circuits/nullis",
+   "rule": "Only approved members act, once each",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 5056,
+   "publicInputs": 5,
+   "contract": "CANN6AUEADEWCQSIBRW4WVOAO45L5CVBEA4TFC3JHEABJEJEPHBCDSCA",
+   "tx": "5e01c9135d28e048308267dac1bb3f916d51936904d25fab2c9169df3d23b331",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "RomarioKavin1/obol",
+   "commit": "4df7b952360e6738ac5c61fb607cc1c3b7cf2c7e",
+   "program": "circuits/liveness",
+   "rule": "Only a registered person can check in",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 11188,
+   "publicInputs": 4,
+   "contract": "CCF6PBSNEDIRI24FDSICWG3JJSLII2E552ESYD3JF4EQJQOVU3WXZ5PO",
+   "tx": "69d4b6b12cec2e8a87f42786f8ecbef516fed42302e2d905ef9ae5c5206967b4",
+   "valid": true,
+   "altered": false
+  },
+  {
+   "repo": "Tofunmi1/cerida",
+   "commit": "3303cc0d36f3ba3d6bfefb2a19b4a5e4a443203a",
+   "program": "tee-zk-stellar/circuit",
+   "rule": "An order is either long or short",
+   "honest": "proved",
+   "broken": "no proof",
+   "constraints": 793,
+   "publicInputs": 2,
+   "contract": "CBVIEAE6E36ZM34N2UNWNSDW6BTQKUAT3L2PU2Q2UMACECXWWB3VQUXY",
+   "tx": "41131dd18f12b4d994ac9bf257e61d4675b9d8e37df21577e74a83f5a53a4702",
+   "valid": true,
+   "altered": false
+  }
+ ],
+ "build": [
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/commit",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/commit3",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/kyc_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/age_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/date_range",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/range_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/quad_merkle",
+   "result": "does not compile",
+   "why": "nbls: compilation of ToluLabs__StellarCred/circuits/quad_merkle failed (errors above): `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/funds_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/income_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/set_membership",
+   "result": "does not compile",
+   "why": "nbls: compilation of ToluLabs__StellarCred/circuits/set_membership failed (errors above): `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` inst"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/aggregate_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/employment_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/composite_policy",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/age_verification",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/credit_score_tier",
+   "result": "does not compile",
+   "why": "nbls: compilation of ToluLabs__StellarCred/circuits/credit_score_tier failed (errors above): `u1` has been removed, use `bool` instead"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/jurisdiction_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/jurisdiction_merkle",
+   "result": "does not compile",
+   "why": "nbls: compilation of ToluLabs__StellarCred/circuits/jurisdiction_merkle failed (errors above): `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool`"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/accreditation_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/selective_disclosure",
+   "result": "does not compile",
+   "why": "nbls: compilation of ToluLabs__StellarCred/circuits/selective_disclosure failed (errors above): `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool` instead; `u1` has been removed, use `bool"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/fractional_ownership",
+   "result": "compiles"
+  },
+  {
+   "repo": "ToluLabs/StellarCred",
+   "program": "circuits/scoped_credential_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "capinhoooo/decoy",
+   "program": "zk/anon_claim",
+   "result": "compiles"
+  },
+  {
+   "repo": "abaresks24/nerve-protocol",
+   "program": "circuits/hashes",
+   "result": "compiles"
+  },
+  {
+   "repo": "Nosh-thee-techy/Kipato",
+   "program": "circuits/hash",
+   "result": "compiles"
+  },
+  {
+   "repo": "Nosh-thee-techy/Kipato",
+   "program": "circuits/income",
+   "result": "compiles"
+  },
+  {
+   "repo": "stellar-registry/perch",
+   "program": "circuits/perch_zk_recovery",
+   "result": "does not compile",
+   "why": "nbls: compilation of stellar-registry__perch/circuits/perch_zk_recovery failed (errors above): `u1` has been removed, use `bool` instead"
+  },
+  {
+   "repo": "stellar-registry/perch",
+   "program": "circuits/perch_zk_recovery_d24",
+   "result": "does not compile",
+   "why": "nbls: compilation of stellar-registry__perch/circuits/perch_zk_recovery_d24 failed (errors above): `u1` has been removed, use `bool` instead"
+  },
+  {
+   "repo": "Errorist79/zkPoR",
+   "program": "circuits/recursion/inner",
+   "result": "too big for this machine"
+  },
+  {
+   "repo": "Errorist79/zkPoR",
+   "program": "tools/gate/attacks/inner_evil",
+   "result": "too big for this machine"
+  },
+  {
+   "repo": "Errorist79/zkPoR",
+   "program": "tools/gate/attacks/inner_stale_leaf",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/withdraw",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/disclosure",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/deposit-note",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/position-close",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/secure-withdraw",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/intent-validity",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/liquidation-check",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/credit-drop-close",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/conditional-close",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/secure-deposit-note",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/position-close-pair",
+   "result": "compiles"
+  },
+  {
+   "repo": "chigozzdevv/PNLX",
+   "program": "circuits/legacy-position-close-pair",
+   "result": "compiles"
+  },
+  {
+   "repo": "tomerweller/soribium",
+   "program": "circuits/trivial",
+   "result": "compiles"
+  },
+  {
+   "repo": "BuidlZone-Labs/zicket-contract",
+   "program": "circuits/anonymous-ticket-claim",
+   "result": "compiles"
+  },
+  {
+   "repo": "RECTOR-LABS/auspex",
+   "program": "circuits/tornado",
+   "result": "compiles"
+  },
+  {
+   "repo": "RECTOR-LABS/auspex",
+   "program": "circuits/identity",
+   "result": "compiles"
+  },
+  {
+   "repo": "Tofunmi1/cerida",
+   "program": "tee-zk-stellar/circuit",
+   "result": "compiles"
+  },
+  {
+   "repo": "0day-Ashish/luminar.io",
+   "program": "circuits/kyc_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "Enoch208/nullis",
+   "program": "circuits/nullis",
+   "result": "compiles"
+  },
+  {
+   "repo": "maulana-tech/steal-main",
+   "program": "circuits/solvency",
+   "result": "compiles"
+  },
+  {
+   "repo": "maulana-tech/steal-main",
+   "program": "circuits/liquidate",
+   "result": "compiles"
+  },
+  {
+   "repo": "maulana-tech/steal-main",
+   "program": "circuits/open_position",
+   "result": "compiles"
+  },
+  {
+   "repo": "maulana-tech/steal-main",
+   "program": "circuits/claim_payment",
+   "result": "compiles"
+  },
+  {
+   "repo": "maulana-tech/steal-main",
+   "program": "circuits/repay_withdraw",
+   "result": "compiles"
+  },
+  {
+   "repo": "RomarioKavin1/obol",
+   "program": "circuits/liveness",
+   "result": "compiles"
+  },
+  {
+   "repo": "Alike001/aidshield-zk-stellar",
+   "program": "circuits/aidshield",
+   "result": "compiles"
+  },
+  {
+   "repo": "ELDEVODE/fydel",
+   "program": "circuits/private_send",
+   "result": "compiles"
+  },
+  {
+   "repo": "ELDEVODE/fydel",
+   "program": "circuits/anon_shoutout",
+   "result": "compiles"
+  },
+  {
+   "repo": "ELDEVODE/fydel",
+   "program": "circuits/vibe_pot_contribute",
+   "result": "compiles"
+  },
+  {
+   "repo": "olivmath/stealth-battleship",
+   "program": "circuits/shot_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "olivmath/stealth-battleship",
+   "program": "circuits/turns_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "olivmath/stealth-battleship",
+   "program": "circuits/hash_helper",
+   "result": "compiles"
+  },
+  {
+   "repo": "olivmath/stealth-battleship",
+   "program": "circuits/board_validity",
+   "result": "compiles"
+  },
+  {
+   "repo": "kalepail/phantom-code",
+   "program": "circuits/phantomcode",
+   "result": "compiles"
+  },
+  {
+   "repo": "ThaisFReis/Proof-of-Life",
+   "program": "circuits/move_proof",
+   "result": "compiles"
+  },
+  {
+   "repo": "ThaisFReis/Proof-of-Life",
+   "program": "circuits/turn_status",
+   "result": "compiles"
+  },
+  {
+   "repo": "ThaisFReis/Proof-of-Life",
+   "program": "circuits/ping_distance",
+   "result": "compiles"
+  }
+ ]
+}

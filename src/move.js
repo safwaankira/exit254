@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { compile, copyCircuits, prove, testSetup, verifyLocal } from './circuits.js';
 import { lintRepo } from './lint.js';
+import { moveNoir } from './noir-move.js';
 import { moveContracts } from './rust.js';
 
 export function move(root, out, { onCircuit = () => {} } = {}) {
@@ -10,10 +11,10 @@ export function move(root, out, { onCircuit = () => {} } = {}) {
   out = path.resolve(out);
   if (out === root || root.startsWith(out + path.sep)) throw new Error('Pick an output folder that is not the project itself.');
   const report = lintRepo(root);
-  if (report.circuits.some((c) => c.template)) throw new Error('No circuit here has a "component main" line. If a tool adds it, run that tool first, then move its output.');
+  if (report.circuits.some((c) => c.template) && !report.noir.length) throw new Error('No circuit here has a "component main" line. If a tool adds it, run that tool first, then move its output.');
   copyCircuits(root, path.join(out, 'build', 'original'));
   copyCircuits(root, path.join(out, 'project'), { moved: true });
-  for (const c of report.circuits) {
+  for (const c of report.circuits.filter((x) => !x.template)) {
     const name = path.basename(c.main, '.circom');
     const dir = path.join(out, 'build', c.main.replace(/\.circom$/, ''));
     c.name = name;
@@ -30,6 +31,7 @@ export function move(root, out, { onCircuit = () => {} } = {}) {
     }
     onCircuit(c);
   }
+  report.noirFiles = moveNoir(root, path.join(out, 'project'), report.noir);
   report.contracts = moveContracts(root, path.join(out, 'project'));
   report.out = out;
   return report;

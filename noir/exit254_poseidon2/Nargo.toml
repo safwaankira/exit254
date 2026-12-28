@@ -1,0 +1,6 @@
+[package]
+name = "exit254_poseidon2"
+type = "lib"
+authors = ["exit254"]
+
+[dependencies]

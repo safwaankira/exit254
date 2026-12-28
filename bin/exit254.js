@@ -85,8 +85,9 @@ async function check() {
       console.log();
       if (!r.circuits.length && !r.noir.length) console.log('  No Circom or Noir circuits found.');
       for (const c of r.circuits) console.log(row(c));
-      for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, clear: () => green('NO BN254') }[p.verdict]()}  ${p.package} (Noir)${p.via.length ? dim(`  uses ${p.via.join(', ')}`) : p.verdict === 'unknown' ? dim(`  imports ${p.unread.join(', ')}, which is not in this project`) : ''}`);
+      for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, movable: SIGN.movable, clear: () => green('NO BN254') }[p.verdict]()}  ${p.package} (Noir)${p.via.length ? dim(`  uses ${p.via.join(', ')}`) : p.verdict === 'unknown' ? dim(`  imports ${p.unread.join(', ')}, which is not in this project`) : ''}`);
       printFindings(noir, 'stop', 'Noir code that only works on BN254', red);
+      printFindings(noir, 'swap', 'Noir code Exit254 changes for you', green);
       printFindings(noir, 'look', 'Noir code to check yourself', amber);
       if (r.noir.length) console.log(dim('\n  Noir proves on BN254 unless you build it another way. See "Noir" in the README.'));
       printFindings(all, 'stop', 'Fix these by hand first', red);
@@ -117,6 +118,16 @@ async function moveCmd() {
   });
   printFindings(r.circuits.flatMap((c) => c.findings), 'stop', 'Not moved. Fix these by hand first', red);
   printFindings(r.circuits.flatMap((c) => c.findings), 'look', 'Check these yourself', amber);
+  for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, movable: SIGN.moved, clear: () => green('NO BN254') }[p.verdict]()}  ${p.package} (Noir)`);
+  const noir = r.noir.flatMap((p) => p.findings);
+  printFindings(noir, 'stop', 'Noir code to fix by hand', red);
+  printFindings(noir, 'look', 'Noir code to check yourself', amber);
+  if (r.noirFiles.length) {
+    console.log(`\n  ${green('Noir files rewritten')}`);
+    for (const f of r.noirFiles) console.log(`    ${f.file}  ${dim(`${f.lines} line${f.lines === 1 ? '' : 's'}`)}`);
+    console.log(dim('    Build them with nbls, then run exit254 noir on its output. See "Noir" in the README.'));
+  }
+  if (r.contracts.honk) console.log(`\n  ${amber('Left as it was')}\n    ${r.contracts.honk.length} Rust file${r.contracts.honk.length === 1 ? ' checks' : 's check'} UltraHonk proofs, which only exist on BN254. Use the Groth16 verifier in contracts/verifier.`);
   if (r.contracts.length) {
     console.log(`\n  ${green('Contract files rewritten')}`);
     for (const c of r.contracts) {
@@ -138,7 +149,7 @@ async function moveCmd() {
   console.log(`\n  Result in ${bold(path.relative('.', r.out) || r.out)}/project`);
   console.log(`  ${amber('Before real use:')} run a real trusted setup, start a fresh Merkle tree
   (old hashes don't carry over), swap circomlibjs in your client, get a review.\n`);
-  if (r.circuits.some((c) => c.verdict === 'stop' || c.verdict === 'failed')) process.exitCode = 1;
+  if (r.circuits.some((c) => c.verdict === 'stop' || c.verdict === 'failed') || r.noir.some((p) => p.verdict === 'stop' || p.verdict === 'unknown')) process.exitCode = 1;
 }
 
 async function noirCmd() {
