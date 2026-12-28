@@ -45,7 +45,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function circuit(c, src) {
   const MARK = { stop: ["Can't move yet", 'no'], movable: ['Can move', 'ok'], 'already-moved': ['Already out', 'ok'] };
   const blocked = c.findings.some((f) => f.level === 'stop' && !f.undefined);
-  const [mark, cls] = c.verdict === 'stop' && !blocked ? ['Could not tell', ''] : MARK[c.verdict];
+  const [mark, cls] = c.via?.length ? MARK.stop : c.verdict === 'unknown' || (c.verdict === 'stop' && !blocked) ? ['Could not tell', ''] : MARK[c.verdict];
   const seen = c.findings.filter((f) => f.level === 'stop' || c.verdict !== 'stop'), why = Object.values(Object.groupBy(seen, (f) => (f.undefined ? 'undefined' : f.why))).sort((a, b) => !!a[0].undefined - !!b[0].undefined), show = why.slice(0, 3);
   const li = el('li', {}, el('h3', {}, src.sample ? 'Example circuit' : src.pasted ? 'Your circuit' : c.template ?? c.main.split('/').pop(), ' ', el('b', { className: cls, textContent: mark })));
   const quote = (f) => { const s = (src.files.get(f.file) ?? '').split('\n')[f.line - 1]?.trim() ?? ''; return s.length > 110 ? `${s.slice(0, 110)}...` : s; };
@@ -57,20 +57,22 @@ function circuit(c, src) {
       el('figcaption', {}, ...some.flatMap((f, i) => [i ? ', ' : '', where(f)]), all.length > 3 ? ` and ${all.length - 3} more` : '', `. ${all[0].what === 'circomlib Poseidon' ? 'Exit254 swaps this hash for you.' : all[0].undefined ? `${src.pasted ? 'This' : 'What it calls'} is defined somewhere else${src.pasted ? '' : ', probably a package that is not in the repo'}.` : all[0].why}`),
       all[0].fix ? el('p', {}, el('b', { textContent: 'What to do: ' }), all[0].fix) : ''));
   }
-  if (!seen.length) li.append(p(c.verdict === 'already-moved' ? 'It uses constants made for BLS12-381.' : 'Nothing in it is tied to BN254.'));
+  if (c.via?.length) li.append(p(`It uses ${c.via.join(', ')}, which only works on BN254.`));
+  else if (c.unread?.length) li.append(p(`It imports ${c.unread.join(', ')}, which we did not read.`));
+  else if (!seen.length) li.append(p(c.verdict === 'already-moved' ? 'It uses constants made for BLS12-381.' : 'Nothing in it is tied to BN254.'));
   if (why.length > show.length) li.append(p(`And ${plural(why.length - show.length, 'more reason')}.`));
   return li;
 }
 
 /** A project written in Noir. */
 function noirProject(src, packs, files) {
-  const stuck = packs.filter((n) => n.verdict === 'stop'), list = [...stuck, ...packs.filter((n) => n.verdict !== 'stop')].map((n) => circuit({ ...n, verdict: n.verdict === 'stop' ? 'stop' : 'movable', main: n.package === '.' ? 'This program' : n.package }, src));
-  say(stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
+  const stuck = packs.filter((n) => n.verdict === 'stop'), unread = packs.filter((n) => n.verdict === 'unknown'), list = [...stuck, ...unread, ...packs.filter((n) => n.verdict === 'clear')].map((n) => circuit({ ...n, verdict: n.verdict === 'clear' ? 'movable' : n.verdict, main: n.package === '.' ? 'This program' : n.package }, src));
+  say(stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : unread.length ? 'We could not read all of it' : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : unread.length ? 'This code imports packages from other projects. Check those too, because they may only work on BN254.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
   const out = [el('ul', { className: 'found' }, ...list.slice(0, 4))];
   if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See ${plural(list.length - 4, 'more package')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
   if (src.note) out.push(p(src.note));
   if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254 too. The contract needs a new verifier.`));
-  out.push(p('Code from other packages this one imports was not read. ', el('a', { href: '#noir', textContent: 'How Noir can leave' })));
+  out.push(p(el('a', { href: '#noir', textContent: 'How Noir can leave' })));
   return out;
 }
 

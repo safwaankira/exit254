@@ -262,6 +262,14 @@ const NOIR_RULES = [
 /** Noir code, one entry for each package. Test functions don't count. */
 export function lintNoir(disk) {
   const homes = disk.list(['Nargo.toml']).filter((f) => /\btype\s*=/.test(disk.read(f))).map((f) => f.slice(0, -'Nargo.toml'.length)).sort((a, b) => b.length - a.length);
+  // What each package imports: a folder in this project, or somewhere we can't read.
+  const needs = new Map(homes.map((h) => {
+    const [, block = ''] = disk.read(`${h}Nargo.toml`).replace(/#[^\n]*/g, '').match(/^\s*\[dependencies\]([\s\S]*?)(?=^\s*\[|$(?![\s\S]))/m) ?? [];
+    return [h, [...block.matchAll(/^\s*([\w-]+)\s*=\s*\{([^}]*)\}/gm)].map(([, name, at]) => {
+      const local = at.match(/\bpath\s*=\s*"([^"]+)"/)?.[1], home = local && `${beside(h, local).replace(/\/$/, '')}/`;
+      return { name, home: homes.includes(home) ? home : undefined };
+    })];
+  }));
   const packs = new Map(homes.map((h) => [h, { package: inside(disk.root, h).replace(/\/$/, '') || '.', type: disk.read(`${h}Nargo.toml`).match(/\btype\s*=\s*"(\w+)"/)?.[1], files: 0, findings: [] }]));
   for (const file of disk.list(['.nr'])) {
     const pack = packs.get(homes.find((h) => file.startsWith(h)));
@@ -288,7 +296,15 @@ export function lintNoir(disk) {
     else if (!bls && old.length >= TABLE) add('stop', old[0].at, `${old.length} vendored field constants`, 'They all fit BN254, so this looks like a hash built for BN254.', 'Use a hash with BLS12-381 constants.');
     else if (!bls && old.length) add('look', old[0].at, `${old.length} large constant${old.length > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again after the move.');
   }
-  return [...packs.values()].filter((p) => p.files).reverse().map((p) => ({ ...p, verdict: p.findings.some((f) => f.level === 'stop') ? 'stop' : 'clear' }));
+  // A package is only clear when everything it imports was read and is clear too.
+  return [...packs].filter(([, p]) => p.files).reverse().map(([h, p]) => {
+    const seen = new Set([h]), unread = new Set(), via = [];
+    for (const at of seen) for (const n of needs.get(at)) {
+      if (!n.home) unread.add(n.name);
+      else if (!seen.has(n.home)) { seen.add(n.home); if (packs.get(n.home).findings.some((f) => f.level === 'stop')) via.push(packs.get(n.home).package); }
+    }
+    return { ...p, via, unread: [...unread], verdict: via.length || p.findings.some((f) => f.level === 'stop') ? 'stop' : unread.size ? 'unknown' : 'clear' };
+  });
 }
 
 export function lintProject(disk, names) {

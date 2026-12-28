@@ -285,5 +285,10 @@ test('Noir: the linter marks what is tied to BN254, and not a project\'s own rep
   const bad = lint('fn main(x: Field) {\n  let h = std::hash::poseidon2_permutation([x, 0, 0, 0], 4);\n  let p = std::hash::pedersen_hash([x]);\n}');
   assert.deepEqual(bad.findings.map((f) => [f.what, f.line]), [['Poseidon2', 2], ['Pedersen', 3]]);
   assert.equal(lint('use p2bls::permutation as poseidon2_permutation;\nfn main(x: Field) { let h = poseidon2_permutation([x, 0, 0, 0]); }').verdict, 'clear');
+  const d = tmp(), put = (f, s) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
+  put('app/Nargo.toml', '[package]\nname = "app"\ntype = "bin"\n[dependencies]\nkeys = { path = "../keys" }\n'); put('app/src/main.nr', 'use keys::h;\nfn main(x: Field) { h(x); }');
+  put('keys/Nargo.toml', '[package]\nname = "keys"\ntype = "lib"\n'); put('keys/src/lib.nr', 'pub fn h(x: Field) -> Field { std::hash::pedersen_hash([x]) }');
+  put('far/Nargo.toml', '[package]\nname = "far"\ntype = "bin"\n[dependencies]\nlib = { git = "https://example.com/lib", tag = "v1" }\n'); put('far/src/main.nr', 'fn main(x: Field) { lib::go(x); }');
+  assert.deepEqual(Object.fromEntries(lintRepo(d).noir.map((p) => [p.package, p.verdict])), { app: 'stop', keys: 'stop', far: 'unknown' });
   assert.equal(lint('fn main(x: Field) {}\n#[test]\nfn t() { let p = std::hash::pedersen_hash([1]); }\n// std::hash::pedersen_hash').verdict, 'clear');
 });

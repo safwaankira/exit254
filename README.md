@@ -72,6 +72,8 @@ We did step 3 for all 11 proofs nbls publishes. Stellar testnet accepted all 11 
 | Howl, private deposit | 10,442 | 12 | [accepted](https://stellar.expert/explorer/testnet/tx/ca6c5eedcc709b812e6e232d20c12694ffa1564c76b1935d2c78c9ad881f7507) |
 | Noir test program, biggest circuit | 184,771 | 192 | [accepted](https://stellar.expert/explorer/testnet/tx/02aa0c0d3065517a5ffd7af40a84aa34bef8e68af4f54684c12379318214c608) |
 
+**How common is it?** We read the Noir code of 40 public Stellar apps, the most recently updated ones we found on GitHub, 179 programs in all. 124 programs, in 36 of the apps, use something that only works on BN254. 11 more import a package we did not read, and in 44 we found nothing. The built-in Poseidon2 is the usual reason, in 27 apps. We read these projects and ran none of their code: [`data/noir-apps.json`](data/noir-apps.json), rebuild with `node bench/noir.mjs`.
+
 All 11: [`data/noir.json`](data/noir.json). Run it again: [`scripts/noir-testnet.mjs`](scripts/noir-testnet.mjs). The proofs and the BLS12-381 version of Howl are nbls's work, not ours, and we did not run nbls itself. It is experimental and its keys are for testing. The proof type changes from UltraHonk to Groth16, so every program needs its own trusted setup.
 
 ## A whole app, moved
@@ -175,7 +177,7 @@ The last three need Rust 1.92 or newer.
 
 ## What it does not do
 
-- **Noir code** is marked, not rewritten, and code it imports from other packages is not read. **RISC Zero** proofs stay on BN254 until RISC Zero changes.
+- **Noir code** is marked, not rewritten. A program that imports a package from another project gets "unknown", not "clear", because that package is not read. **RISC Zero** proofs stay on BN254 until RISC Zero changes.
 - **Old state does not carry over.** Merkle roots and commitments were made with the old hash. Start a fresh tree, or drain and redeposit.
 - **Client code** is listed, not rewritten. `circomlibjs` hashes for BN254. Use [`src/poseidon.js`](src/poseidon.js).
 - **Vendored Poseidon tables in Rust** are reported, not converted. So is a direct `poseidon_permutation` call on BN254.

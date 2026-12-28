@@ -85,7 +85,7 @@ async function check() {
       console.log();
       if (!r.circuits.length && !r.noir.length) console.log('  No Circom or Noir circuits found.');
       for (const c of r.circuits) console.log(row(c));
-      for (const p of r.noir) console.log(`  ${p.verdict === 'stop' ? SIGN.stop() : SIGN.movable()}  ${p.package} (Noir)`);
+      for (const p of r.noir) console.log(`  ${{ stop: SIGN.stop, unknown: SIGN.unknown, clear: SIGN.movable }[p.verdict]()}  ${p.package} (Noir)${p.via.length ? dim(`  uses ${p.via.join(', ')}`) : p.verdict === 'unknown' ? dim(`  imports ${p.unread.join(', ')}, which is not in this project`) : ''}`);
       printFindings(noir, 'stop', 'Noir code that only works on BN254', red);
       printFindings(noir, 'look', 'Noir code to check yourself', amber);
       if (r.noir.length) console.log(dim('\n  Noir proves on BN254 unless you build it another way. See "Noir" in the README.'));
