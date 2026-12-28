@@ -1,0 +1,19 @@
+{
+  "name": "exit254",
+  "version": "0.1.0",
+  "description": "Move a Stellar zero-knowledge app off the BN254 curve, or see the exact line that makes moving it risky.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "exit254": "bin/exit254.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "demo": "node bin/exit254.js demo",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "circom2": "0.2.23",
+    "circomlib": "2.0.5",
+    "poseidon-bls12381-circom": "1.0.0",
+    "snarkjs": "0.8.1"
+  }
+}
