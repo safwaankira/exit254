@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { compile, snarkjs } from '../src/circuits.js';
+import { compile, snarkjs, verifyLocal } from '../src/circuits.js';
 import { lintRepo, R_BLS, R_BN254, walk } from '../src/lint.js';
 import { move } from '../src/move.js';
 import { PKG } from '../src/npm.js';
@@ -206,7 +206,7 @@ test('the moved example keeps its test file word for word', () => {
 });
 
 test('page: runs the same checker files, and reads contracts, links and pasted code apart', async () => {
-  for (const f of ['lint-core.js', 'rpc.js', 'wasm.js']) assert.equal(fs.readFileSync(path.join(ROOT, 'docs', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), `run scripts/build-site.mjs, docs/${f} is old`);
+  for (const f of ['lint-core.js', 'rpc.js', 'wasm.js', 'curve.js', 'simulate.js', 'attack.js']) assert.equal(fs.readFileSync(path.join(ROOT, 'docs', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), `run scripts/build-site.mjs, docs/${f} is old`);
   const { kindOf, pasted, TRAP } = await import('../docs/source.js');
   const { lintProject } = await import('../docs/lint-core.js');
   const names = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/circomlib.json'))));
@@ -248,4 +248,42 @@ test('check and move agree on which contract files change', () => {
   const d = project({ 'src/vk.rs': '//! BN254 key\npub const A: [u8; 64] = [0; 64];\n// sizes\nfn f(sig: BytesN<64>) {}', 'src/other.rs': 'fn g(a: BytesN<64>) {}' });
   assert.deepEqual(lintRepo(d).code.map((f) => [f.file, f.lines]), [['src/vk.rs', 1]]);
   assert.deepEqual([...listed].sort(), walk(root, ['.rs']).filter((f) => { const s = fs.readFileSync(f, 'utf8'); return moveRust(s) !== s; }).map((f) => path.relative(root, f)).sort());
+});
+
+test('forged proof: with the secret, a false statement passes the real Groth16 check; without it, nothing does', async () => {
+  const { forge, g1, g2 } = await import('../src/curve.js');
+  const demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/forge.json')));
+  const n = (h, i) => BigInt(`0x${h.slice(i * 64, i * 64 + 64)}`).toString(), p1 = (h) => [n(h, 0), n(h, 1), '1'], p2 = (h) => [[n(h, 1), n(h, 0)], [n(h, 3), n(h, 2)], ['1', '0']];
+  const s = { ...Object.fromEntries(['alpha', 'beta', 'gamma', 'delta'].map((k) => [k, BigInt(demo.secret[k])])), ic: demo.secret.ic.map(BigInt) };
+  const d = tmp(), at = (f) => path.join(d, f), write = (f, o) => fs.writeFileSync(at(f), JSON.stringify(o));
+  write('vk.json', { protocol: 'groth16', curve: 'bn128', nPublic: 4, vk_alpha_1: p1(g1('bn128', s.alpha)), vk_beta_2: p2(g2('bn128', s.beta)), vk_gamma_2: p2(g2('bn128', s.gamma)), vk_delta_2: p2(g2('bn128', s.delta)), IC: s.ic.map((k) => p1(g1('bn128', k))) });
+  const signals = [1n, 2n, 10n ** 12n, 0n];
+  write('public.json', signals.map(String));
+  const check = (secret) => { const { a, b, c } = forge('bn128', secret, signals); write('proof.json', { protocol: 'groth16', curve: 'bn128', pi_a: p1(a), pi_b: p2(b), pi_c: p1(c) }); return verifyLocal(at('vk.json'), d); };
+  assert.equal(check(s), true);
+  assert.equal(check({ ...s, delta: s.delta + 1n }), false);
+});
+
+test('Noir: a published nbls proof is valid in Stellar\'s byte order, and not after a change', async () => {
+  const { keyFromNbls, proofFromNbls, forSnarkjs } = await import('../src/noir.js');
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/merkle_p2bls', f))), d = tmp();
+  const vk = keyFromNbls(read('vk.json')), p = proofFromNbls(read('proof.json'));
+  assert.equal(vk.beta.length, 384);
+  const check = (signals) => { const s = forSnarkjs(vk, { ...p, signals }); for (const [f, o] of [['vk', s.vk], ['proof', s.proof], ['public', s.public]]) fs.writeFileSync(path.join(d, `${f}.json`), JSON.stringify(o)); return verifyLocal(path.join(d, 'vk.json'), d); };
+  assert.equal(check(p.signals), true);
+  assert.equal(check([(BigInt(p.signals[0]) + 1n).toString()]), false);
+});
+
+test('Noir: the linter marks what is tied to BN254, and not a project\'s own replacement for it', () => {
+  const lint = (src) => {
+    const d = tmp(); fs.mkdirSync(path.join(d, 'src'));
+    fs.writeFileSync(path.join(d, 'Nargo.toml'), '[package]\nname = "a"\ntype = "bin"\n');
+    fs.writeFileSync(path.join(d, 'src/main.nr'), src);
+    return lintRepo(d).noir[0];
+  };
+  assert.equal(lint('fn main(x: Field, y: pub Field) { assert(x * x == y); }').verdict, 'clear');
+  const bad = lint('fn main(x: Field) {\n  let h = std::hash::poseidon2_permutation([x, 0, 0, 0], 4);\n  let p = std::hash::pedersen_hash([x]);\n}');
+  assert.deepEqual(bad.findings.map((f) => [f.what, f.line]), [['Poseidon2', 2], ['Pedersen', 3]]);
+  assert.equal(lint('use p2bls::permutation as poseidon2_permutation;\nfn main(x: Field) { let h = poseidon2_permutation([x, 0, 0, 0]); }').verdict, 'clear');
+  assert.equal(lint('fn main(x: Field) {}\n#[test]\nfn t() { let p = std::hash::pedersen_hash([1]); }\n// std::hash::pedersen_hash').verdict, 'clear');
 });

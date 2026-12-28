@@ -1,3 +1,4 @@
+import { attack, xlm } from './attack.js';
 import { lintProject } from './lint-core.js';
 import { checkContract } from './rpc.js';
 import { fromGitHub, kindOf, mistake, pasted, TRAP } from './source.js';
@@ -5,7 +6,7 @@ import { fromGitHub, kindOf, mistake, pasted, TRAP } from './source.js';
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const num = (n) => n.toLocaleString('en-US');
-const [mainnet, apps, testnet] = await Promise.all(['mainnet', 'apps', 'testnet'].map((f) => fetch(`${f}.json`).then((r) => r.json())));
+const [mainnet, apps, testnet, forged, noirRuns] = await Promise.all(['mainnet', 'apps', 'testnet', 'forge', 'noir'].map((f) => fetch(`${f}.json`).then((r) => r.json())));
 
 /* The sign */
 const START = { h: $('#headline').textContent, p: $('#lead').textContent };
@@ -33,6 +34,7 @@ function contract(r) {
     out.push(p('In its code: ', el('code', { textContent: main }), rest.length ? el('span', { title: rest.join(', '), textContent: ` and ${rest.length} more BN254 calls` }) : '', '.'));
   }
   if (r.verdict === 'clear' && r.bls12_381) out.push(p('It uses BLS12-381 instead.'));
+  if (bad) out.push(p(el('a', { href: '#forge', textContent: 'See what a forged proof does to a contract like this' })));
   if (bad) out.push(p('Is it yours? Paste its GitHub link below to see which circuits can move. ', el('a', { href: '#limits', textContent: 'What does not carry over' })));
   return out;
 }
@@ -60,15 +62,28 @@ function circuit(c, src) {
   return li;
 }
 
+/** A project written in Noir. */
+function noirProject(src, packs, files) {
+  const stuck = packs.filter((n) => n.verdict === 'stop'), list = [...stuck, ...packs.filter((n) => n.verdict !== 'stop')].map((n) => circuit({ ...n, verdict: n.verdict === 'stop' ? 'stop' : 'movable', main: n.package === '.' ? 'This program' : n.package }, src));
+  say(stuck.length ? `${stuck.length} of ${plural(packs.length, 'Noir package')} ${stuck.length === 1 ? 'needs' : 'need'} a change to leave` : 'Nothing in this Noir code blocks it', stuck.length ? 'The marked lines only make sense on BN254. Change those, and the proof can move to the stronger curve.' : 'Noir still proves on BN254 unless you build it another way, and that way now works on Stellar.', true);
+  const out = [el('ul', { className: 'found' }, ...list.slice(0, 4))];
+  if (list.length > 4) out.push(el('details', {}, el('summary', { textContent: `See ${plural(list.length - 4, 'more package')}` }), el('ul', { className: 'found' }, ...list.slice(4))));
+  if (src.note) out.push(p(src.note));
+  if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254 too. The contract needs a new verifier.`));
+  out.push(p('Code from other packages this one imports was not read. ', el('a', { href: '#noir', textContent: 'How Noir can leave' })));
+  return out;
+}
+
 function project(src, names) {
-  const { circuits: found, code } = lintProject(src.disk, names), rust = code.filter((f) => f.file.endsWith('.rs')), files = new Set(rust.map((f) => f.file)).size;
+  const { circuits: found, noir, code } = lintProject(src.disk, names), rust = code.filter((f) => f.file.endsWith('.rs')), files = new Set(rust.map((f) => f.file)).size;
   // Test helpers are not the app, unless they are most of what is there.
   const main = found.filter((c) => !/(^|\/)(tests?\/|test_|probe_)/.test(c.main)), circuits = main.length * 2 >= found.length ? main : found, tests = found.length - circuits.length;
   const elsewhere = (c) => c.verdict === 'stop' && c.findings.every((f) => f.level !== 'stop' || f.undefined);
   const all = circuits.length, n = (v) => circuits.filter((c) => c.verdict === v).length, lost = circuits.filter(elsewhere).length, stop = n('stop') - lost, can = n('movable');
   const swaps = circuits.some((c) => c.verdict === 'movable' && c.findings.some((f) => f.level === 'swap'));
   const out = [], rest = all - stop - lost, WRONG = 'would compile on the new curve without a warning and be wrong there';
-  if (!all) say(files ? 'No circuit, but BN254 is here' : 'No Circom circuit here', src.noir ? 'The circuits are written in Noir. Those stay on BN254 until Noir itself can prove on another curve.' : files ? 'The contract uses BN254. The circuit it checks lives somewhere else.' : 'Exit254 reads Circom circuits and Soroban contracts. This link has neither tied to BN254.', files || src.noir);
+  if (!all && noir.length) return noirProject(src, noir.filter((n) => !/(^|\/)tests?(\/|$)/.test(n.package)).length ? noir.filter((n) => !/(^|\/)tests?(\/|$)/.test(n.package)) : noir, files);
+  if (!all) say(files ? 'No circuit, but BN254 is here' : 'No Circom circuit here', files ? 'The contract uses BN254. The circuit it checks lives somewhere else.' : 'Exit254 reads Circom and Noir circuits, and Soroban contracts. This link has none tied to BN254.', files);
   else if (lost === all) say(src.pasted ? 'Part of this is in another file' : 'We could not read all of it', src.pasted ? 'Paste a GitHub link instead and the whole project gets checked.' : 'These circuits use code that is not in the repo. Run the check on your own copy, where that code is installed.');
   else if (stop === all) say(all > 1 ? "These can't move yet" : "This can't move yet", `The marked code ${WRONG}.`, true);
   else if (stop) say(`${stop} of ${all} circuits can't move yet`, `${stop === 1 ? 'It' : 'They'} ${WRONG}.${rest ? ` We found nothing that blocks ${rest === 1 ? 'one other' : `${rest} others`}.` : ''}${lost ? ` ${lost} more ${lost === 1 ? 'uses' : 'use'} code that is not in the repo.` : ''}`, true);
@@ -86,6 +101,7 @@ function project(src, names) {
     const read = (end) => [...src.files.keys()].filter((f) => f.endsWith(end)).length, bare = circuits.some((c) => c.template);
     out.push(p(`We read ${plural(read('.circom'), 'Circom file')} and ${plural(read('.rs'), 'Rust file')}.${bare ? ' No file has a "component main" line, so we started from every template nothing else uses.' : ''}${tests ? ` We left out ${plural(tests, 'test circuit')}.` : ''}`));
   }
+  if (noir.length) out.push(p(`There ${noir.length === 1 ? 'is also 1 Noir package' : `are also ${noir.length} Noir packages`} here. `, el('a', { href: '#noir', textContent: 'How Noir can leave' })));
   if (files) out.push(p(`${plural(files, 'Rust file')} ${files === 1 ? 'uses' : 'use'} BN254 types or sizes. The move rewrites ${files === 1 ? 'it' : 'them'} and lists any line it leaves for you.`));
   if (can || stop) out.push(p('This page only reads the code. The move also compiles it on both curves. ', el('a', { href: '#move', textContent: 'How to move it' })));
   return out;
@@ -149,6 +165,29 @@ $('#tryGood').onclick = () => run(testnet.apps.find((a) => a.curve === 'bls12381
 const VAULT = apps.find((a) => a.repo === 'vwfest/agentvault');
 $('#tryApp').onclick = () => run(`https://github.com/${VAULT.repo}/tree/${VAULT.commit}`);
 $('#tryTrap').onclick = () => run(TRAP);
+
+/* The forged payment */
+const forgeBtn = $('#forgeBtn');
+$('#forgeTx').href = `https://stellar.expert/explorer/testnet/tx/${forged.apps.before.tx}`;
+forgeBtn.onclick = async () => {
+  forgeBtn.disabled = true; forgeBtn.textContent = 'Forging';
+  delete $('#forge').dataset.done;
+  await Promise.all(['before', 'after'].map(async (id) => {
+    const card = $(`#${id}`), show = (state, verdict, detail) => { card.dataset.state = state; card.querySelector('.verdict').textContent = verdict; card.querySelector('.detail').textContent = detail; };
+    show('busy', 'Asking Stellar', '');
+    try {
+      const r = await attack(forged, forged.apps[id]);
+      if (r.paid) show('paid', `Pays you ${xlm(r.amount)} XLM`, `Stellar testnet accepts the forged proof. The owner allowed ${xlm(BigInt(forged.terms.limit))} XLM, to a supplier.`);
+      else show('refused', 'Refused', 'The contract answers "BadProof". The secret behind this key was thrown away, and BLS12-381 keeps it from being worked out.');
+    } catch (e) { show('', 'No answer', e instanceof TypeError || e.name === 'TimeoutError' ? 'Could not reach Stellar testnet. Try again in a minute.' : e.message); }
+  }));
+  $('#forge').dataset.done = true;
+  forgeBtn.disabled = false; forgeBtn.textContent = 'Forge it again';
+};
+
+/* Noir proofs on Stellar */
+const PLAIN = { howl_withdraw: 'Howl, private withdrawal', howl_deposit: 'Howl, private deposit', bounded_vec_extend_from_bounded_vec: 'Noir test program, biggest circuit' };
+$('#noirRuns tbody').append(...Object.keys(PLAIN).map((k) => noirRuns.programs.find((r) => r.name === k)).map((r) => el('tr', {}, el('th', { scope: 'row', textContent: PLAIN[r.name] }), el('td', { textContent: num(r.constraints) }), el('td', { textContent: r.publicInputs }), el('td', {}, el('a', { href: `https://stellar.expert/explorer/testnet/tx/${r.tx}`, textContent: 'accepted' })))));
 
 /* The wall: 6,650 programs */
 const wall = $('#wall'), bits = mainnet.exposedAt;

@@ -8,9 +8,11 @@
 
 On 6 December 2026 the Ethereum Foundation [warned](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should be treated as insecure, even against ordinary computers. Stellar added BN254 to its contracts in January, and it is what Circom, Noir and RISC Zero proofs on Stellar use by default. OpenZeppelin says its own Stellar Confidential Token [uses BN254 and is being redesigned](https://www.openzeppelin.com/news/bn254-warning-what-to-do-next).
 
+**See the danger:** press [Forge a payment](https://safwaankira.github.io/exit254/#forge), or run `npx github:safwaankira/exit254 forge`. A Stellar testnet contract on BN254 pays a thief everything it holds. The moved copy refuses the same trick. We can't break BN254, so we published that test key's secret to stand in for a break.
+
 **The proof it works:** we moved [AgentVault](https://github.com/vwfest/agentvault/tree/f4a093668e0d6c6923d6f9c16e9993139525f0fd), a Stellar auction app we did not write, and ran its own tests. All 35 contract tests and all 12 prover tests pass before the move and after it.
 
-**Who it is for:** anyone with a Circom Groth16 app on Stellar, or about to ship one.
+**Who it is for:** anyone with a zero-knowledge app on Stellar. Circom apps get moved. Noir apps get the lines to change, and a way to check the new proof on Stellar. Any live contract gets checked.
 
 ## How to run
 
@@ -37,9 +39,40 @@ node bin/exit254.js check <contract ID>          # add --testnet for testnet
 node bin/exit254.js check <build.wasm>            # try wasm/quiet_limit_bn254.wasm
 node bin/exit254.js check <project folder>
 node bin/exit254.js move  <project folder> --out <new folder>
+node bin/exit254.js noir  <folder with an nbls vk.json and proof.json>
+node bin/exit254.js forge
 ```
 
 `check` exits with 0 (clear), 1 (needs work) or 2 (could not tell), so one line in CI keeps BN254 from coming back.
+
+## What a forged proof does
+
+Two copies of [Quiet Limit](examples/quiet-limit) are live on testnet. In both, the owner allowed a supplier 5 XLM. The thief asks for everything.
+
+| Contract | Forged proof |
+| --- | --- |
+| BN254, [`CCL6HWLS...`](https://stellar.expert/explorer/testnet/contract/CCL6HWLSGJL6PJPF5EKKVWIBAZLSTOS5C2ZMH6624NEMLZQF5CT3KA7R) | Paid. We sent it once for real and it [took 500 test XLM](https://stellar.expert/explorer/testnet/tx/6de2e63b2b4610bdf398d1c8d315f5c83b6a8388e6fd7a620c294024cf9d8f13) |
+| BLS12-381, [`CCLVG3V3...`](https://stellar.expert/explorer/testnet/contract/CCLVG3V3YXBBZYSHC2JDFIEOLAV5TLY26LPXBYX22PL6PWRMKADV27IV) | Refused, `BadProof` |
+
+**What is real and what is a stand-in.** The contracts, the proof check and the payment are real. The break is not: nobody has published a way to break BN254. A Groth16 key hides a few secret numbers behind the curve, and anyone who works them out can prove anything. For the BN254 copy we chose those numbers and [published them](data/forge.json), so the page can do what an attacker with a break could do. The moved copy has an ordinary key whose secret we did not keep. Code: [`src/curve.js`](src/curve.js) builds the proof, [`src/attack.js`](src/attack.js) aims it, [`scripts/forge-demo.mjs`](scripts/forge-demo.mjs) set it up.
+
+## Noir
+
+Noir proves on BN254, and so do the Noir verifiers on Stellar. [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381) builds Noir programs on BLS12-381 instead, but writes keys and proofs for Ethereum. Exit254 closes the gap to Stellar:
+
+1. `exit254 check <Noir project>` marks the lines that only make sense on BN254: the built-in Poseidon2, Pedersen, Grumpkin points, proofs inside proofs.
+2. You change those lines and build with nbls.
+3. `exit254 noir <nbls output>` turns the key and proof into Stellar's byte order, checks them with snarkjs, and prints the two commands that deploy the verifier and check the proof on chain.
+
+We did step 3 for all 11 proofs nbls publishes. Stellar testnet accepted all 11 and refused all 11 after a change.
+
+| Noir program | Constraints | Public inputs | On Stellar |
+| --- | --- | --- | --- |
+| Howl, private withdrawal | 46,170 | 18 | [accepted](https://stellar.expert/explorer/testnet/tx/5909c5bad13940d81b91dd999a2b0ee5e056cec58c41cdc774e37dd1c6777855) |
+| Howl, private deposit | 10,442 | 12 | [accepted](https://stellar.expert/explorer/testnet/tx/ca6c5eedcc709b812e6e232d20c12694ffa1564c76b1935d2c78c9ad881f7507) |
+| Noir test program, biggest circuit | 184,771 | 192 | [accepted](https://stellar.expert/explorer/testnet/tx/02aa0c0d3065517a5ffd7af40a84aa34bef8e68af4f54684c12379318214c608) |
+
+All 11: [`data/noir.json`](data/noir.json). Run it again: [`scripts/noir-testnet.mjs`](scripts/noir-testnet.mjs). The proofs and the BLS12-381 version of Howl are nbls's work, not ours, and we did not run nbls itself. It is experimental and its keys are for testing. The proof type changes from UltraHonk to Groth16, so every program needs its own trusted setup.
 
 ## A whole app, moved
 
@@ -58,7 +91,7 @@ Full output: [`data/agentvault.log`](data/agentvault.log). Run it again with [`b
 
 ## What it found
 
-**Mainnet.** We read every contract program in Stellar's public history archive at ledger 66,236,607: 6,650 programs. 97 check BN254 proofs. 26 live contracts run one, and 39 more store the address of one. Asking a live node gave the same answer for all 65 of 65. Together they hold about 2,882 XLM and 106 USDC, so moving is cheap today.
+**Mainnet.** We read every contract program in Stellar's public history archive at ledger 66,236,607: 6,650 programs. 97 check BN254 proofs. 26 live contracts run one, and 39 more store the address of one. Asking a live node gave the same answer for all 65 of 65. Together they hold about 2,882 XLM and 106 USDC, so moving is cheap today. Of the 30 exposed programs still live, 15 name Groth16 in their code and 5 name UltraHonk, Noir's proof type. The other 10 name neither.
 Data: [`mainnet.json`](data/mainnet.json), [`programs.csv`](data/programs.csv), [`crosscheck.json`](data/crosscheck.json). Rebuild: [`census/run.sh`](census/run.sh), [`census/crosscheck.mjs`](census/crosscheck.mjs).
 
 **12 public Stellar apps, 47 circuits.** 17 moved. 5 stopped at curve-bound code. 5 were already off BN254. 20, all in one app, did not compile here, because they include a file the published circomlib does not have or use an undefined name.
@@ -122,6 +155,8 @@ Both contracts refused a higher amount and a second use of the same proof ([`dat
 | --- | --- |
 | Reading what a contract can call, from its wasm | [`src/wasm.js`](src/wasm.js) |
 | Contract ID to verdict over plain RPC, also used by the page | [`src/rpc.js`](src/rpc.js) |
+| Forging a proof from a published secret, and asking Stellar what it would do, with no wallet | [`src/curve.js`](src/curve.js), [`src/simulate.js`](src/simulate.js) |
+| Noir proofs in Stellar's byte order | [`src/noir.js`](src/noir.js) |
 | Finding what is tied to BN254, following calls. Also used by the page | [`src/lint-core.js`](src/lint-core.js) |
 | Rewriting the contract | [`src/rust.js`](src/rust.js) |
 | Verifier for any moved circuit. No admin, key fixed at deploy | [`contracts/verifier`](contracts/verifier/src/lib.rs) |
@@ -140,7 +175,7 @@ The last three need Rust 1.92 or newer.
 
 ## What it does not do
 
-- **Noir and RISC Zero** proofs stay on BN254. They need a change in those tools first.
+- **Noir code** is marked, not rewritten, and code it imports from other packages is not read. **RISC Zero** proofs stay on BN254 until RISC Zero changes.
 - **Old state does not carry over.** Merkle roots and commitments were made with the old hash. Start a fresh tree, or drain and redeposit.
 - **Client code** is listed, not rewritten. `circomlibjs` hashes for BN254. Use [`src/poseidon.js`](src/poseidon.js).
 - **Vendored Poseidon tables in Rust** are reported, not converted. So is a direct `poseidon_permutation` call on BN254.
@@ -150,6 +185,6 @@ The last three need Rust 1.92 or newer.
 
 ## Built for Stellar Hacks: Full Orbit
 
-All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT, its constants are copied into moved projects with its licence), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
+All code here was written during the event. Dependencies, each under its own licence: [circomlib](https://github.com/iden3/circomlib), [circom2](https://www.npmjs.com/package/circom2) and [snarkjs](https://github.com/iden3/snarkjs) (GPL-3.0, installed by npm and run as separate programs), [poseidon-bls12381-circom](https://github.com/jmagan/poseidon-bls12381-circom) (MIT, its constants are copied into moved projects with its licence), [nbls](https://github.com/hisoka-io/noir-groth16-bls12-381) (MIT or Apache-2.0, one of its proofs is a [test fixture](test/fixtures/merkle_p2bls)), [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) and [soroban-poseidon](https://github.com/stellar/rs-soroban-poseidon) (Apache-2.0). Page font: [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL).
 
 MIT licensed.

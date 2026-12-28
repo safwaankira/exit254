@@ -44,6 +44,17 @@
   </svg>
 </header>
 
+<section id="forge">
+  <h2>Forge a payment and see who pays</h2>
+  <p id="forgeLead">Two copies of the same app are live on Stellar testnet. In both, the owner allowed one supplier up to 5 XLM. You are a thief, and you want all of it.</p>
+  <button type="button" class="big" id="forgeBtn">Forge a payment</button>
+  <div class="doors">
+    <div class="door-card" id="before"><h3>On BN254</h3><p class="verdict">Not tried yet</p><p class="detail"></p></div>
+    <div class="door-card" id="after"><h3>After the move</h3><p class="verdict">Not tried yet</p><p class="detail"></p></div>
+  </div>
+  <p class="note">We can't break BN254. To show what a break would mean, we published the secret behind this test key, the part a broken curve would give away. Your browser builds the forged proof and asks a Stellar node what the contract would do, so nothing is sent. <a id="forgeTx" href="#forge">We sent one for real</a>, and it took 500 test XLM.</p>
+</section>
+
 <section>
   <h2>26 live mainnet contracts still check BN254 proofs</h2>
   <p>Another 39 store the address of one, so a forged proof could reach them too. Each square is one contract program ever uploaded to Stellar mainnet. The marked ones check BN254 proofs.</p>
@@ -66,6 +77,18 @@
     <tbody><tr><th scope="row">Contracts</th><td>35 of 35 pass</td><td>35 of 35 pass</td></tr><tr><th scope="row">Prover</th><td>12 of 12 pass</td><td>12 of 12 pass</td></tr></tbody>
   </table>
   <p>Exit254 rewrote 43 lines in 4 contract files, 9 of them point sizes in the tests. We changed 3 TypeScript and JavaScript files by hand, about 45 lines, because the move does not touch client code. Then we made new test keys and AgentVault's own script wrote them into the contract. <a href="https://github.com/safwaankira/exit254/tree/main/bench/agentvault">See every change and run it yourself</a></p>
+</section>
+
+<section id="noir">
+  <h2>Noir proofs can leave too</h2>
+  <p>Noir proves on BN254, and Stellar's Noir verifiers check BN254. A new tool called <a href="https://github.com/hisoka-io/noir-groth16-bls12-381">nbls</a> builds Noir programs on BLS12-381, but only for Ethereum. Exit254 turns its keys and proofs into the form Stellar reads.</p>
+  <p>We took all 11 proofs nbls publishes and checked them on Stellar testnet. All 11 were accepted, and all 11 were refused once we changed them.</p>
+  <table class="tests" id="noirRuns">
+    <thead><tr><th scope="col">Noir program</th><th scope="col">Constraints</th><th scope="col">Public inputs</th><th scope="col">On Stellar</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p>Your program still needs a hash and any curve made for BLS12-381. Paste its GitHub link above and Exit254 marks the lines to change.</p>
+  <p class="note">nbls is experimental, its keys are for testing, and we ran its published proofs, not the tool itself. The proof type changes from UltraHonk to Groth16, so each program needs its own trusted setup and the contract needs our verifier.</p>
 </section>
 
 <section>
@@ -97,7 +120,8 @@ npm install
 npm run demo</code></pre>
   <h3 id="limits">What a move does not do</h3>
   <ul>
-    <li>It does not move Noir or RISC Zero proofs. They need a change in those tools first.</li>
+    <li>It does not rewrite Noir code. It marks the lines, and <a href="#noir">carries the finished proof to Stellar</a>.</li>
+    <li>It does not move RISC Zero proofs. That needs a change in RISC Zero first.</li>
     <li>Old Merkle roots and commitments don't carry over. Start a fresh tree, or let people withdraw and deposit again.</li>
     <li>The keys it makes are for testing. Real money needs a real trusted setup and a review.</li>
     <li>BLS12-381 is stronger, not permanent. It buys time until proofs that survive quantum computers are practical.</li>

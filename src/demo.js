@@ -7,6 +7,7 @@ import { move } from './move.js';
 import { poseidon } from './poseidon.js';
 import { checkContract } from './rpc.js';
 import { classify } from './wasm.js';
+import { attack, xlm } from './attack.js';
 import { inputs } from '../examples/quiet-limit/client/quiet-limit.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -41,6 +42,10 @@ export async function demo({ green, red, amber, dim, bold }) {
         step(v === (a.curve === 'bn128' ? 'exposed' : 'clear'), `${a.curve === 'bn128' ? 'before' : 'after '}  ${a.contract}  ${v}`);
         console.log(dim(`        paid in https://stellar.expert/explorer/testnet/tx/${a.pay}`));
       }
+      const forged = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/forge.json')));
+      const [old, moved] = [await attack(forged, forged.apps.before), await attack(forged, forged.apps.after)];
+      step(old.paid, `A forged proof takes ${xlm(old.amount)} XLM from a BN254 contract that allowed ${xlm(BigInt(forged.terms.limit))}`, 'simulated, with a test key whose secret we published');
+      step(!moved.paid, 'The moved contract refuses the same forgery');
     } catch (e) { console.log(`  ${amber('SKIP')}  Could not reach testnet: ${e.message}`); }
     console.log(bad ? `\n  ${red(`${bad} step(s) failed.`)}\n` : `\n  ${green('Out.')} Try it on your own project: exit254 check <folder>\n`);
     process.exitCode = bad ? 1 : 0;

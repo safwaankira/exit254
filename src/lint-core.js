@@ -244,6 +244,53 @@ export function lintCode(disk) {
 /** Files inside a project's own copy of circomlib. */
 export const isLibraryCopy = (f) => `/${f}`.includes('/circomlib/circuits/');
 
+// Noir. Its compiler targets BN254, and these parts of its library only make sense there.
+const GRUMPKIN = 'Works on Grumpkin, a curve that only pairs up with BN254.';
+const NOIR_RULES = [
+  ['stop', /\b(?:std::hash::)?poseidon2_permutation\b|\bPoseidon2\s*::|\bPoseidon2Hasher\b|\bposeidon2::(?!bls)\w+/g, 'Poseidon2', 'The built-in Poseidon2 has BN254 constants.', 'Use a Poseidon2 written in Noir with BLS12-381 constants.'],
+  ['stop', /\bposeidon::(?:bn254|poseidon)\b|\bbn254::(?:hash|sponge)_?\w*/g, 'Poseidon', 'This Poseidon has BN254 constants.', 'Use a Poseidon written in Noir with BLS12-381 constants.'],
+  ['stop', /\bmimc(?:_bn254)?::|\bmimc_bn254\b/g, 'MiMC', 'Its constants and exponent were chosen for BN254.', 'Use a hash with BLS12-381 constants.'],
+  ['stop', /\bpedersen_(?:hash|commitment)\w*|\bderive_generators\b/g, 'Pedersen', GRUMPKIN, 'Use a hash with BLS12-381 constants.'],
+  ['stop', /\bmulti_scalar_mul\b|\bfixed_base_scalar_mul\b|\bembedded_curve_add\w*|\bEmbeddedCurvePoint\s*::\s*generator\b/g, 'Grumpkin points', GRUMPKIN, 'Use Jubjub, the curve made for BLS12-381.'],
+  ['stop', /\b(?:schnorr|eddsa|babyjub\w*|baby_jub\w*)\s*::|\beddsa_\w*verify\w*/gi, 'curve signature', 'Signs on a curve built for BN254.', 'Use Jubjub, the curve made for BLS12-381.'],
+  ['stop', /\bverify_proof_with_type\b|\bverify_honk_proof\w*|\bstd::verify_proof\b/g, 'a proof inside the proof', 'The inner proof is a BN254 proof.', 'Check the inner proof in the contract instead.'],
+  ['stop', /#\[field\(bn254\)\]|\bfield::bn254\b/g, 'BN254-only code', 'This part is written for the BN254 field.', 'Add a version for bls12_381.'],
+  ['look', /\bEmbeddedCurve(?:Point|Scalar)\b/g, 'the curve point type', 'Fine if it only carries two numbers. Adding or multiplying these points uses Grumpkin.'],
+  ['look', /\b(?:keccak256|keccakf1600|sha256(?:_\w+)?|blake2s|blake3|verify_signature)\s*\(/g, 'a built-in hash or signature', 'It means the same on any field. The BLS12-381 route for Noir does not have it built in yet.'],
+];
+
+/** Noir code, one entry for each package. Test functions don't count. */
+export function lintNoir(disk) {
+  const homes = disk.list(['Nargo.toml']).filter((f) => /\btype\s*=/.test(disk.read(f))).map((f) => f.slice(0, -'Nargo.toml'.length)).sort((a, b) => b.length - a.length);
+  const packs = new Map(homes.map((h) => [h, { package: inside(disk.root, h).replace(/\/$/, '') || '.', type: disk.read(`${h}Nargo.toml`).match(/\btype\s*=\s*"(\w+)"/)?.[1], files: 0, findings: [] }]));
+  for (const file of disk.list(['.nr'])) {
+    const pack = packs.get(homes.find((h) => file.startsWith(h)));
+    if (!pack || disk.read(file).length > 2_000_000) continue;
+    pack.files++;
+    let s = strip(disk.read(file));
+    for (const m of [...s.matchAll(/#\[test\b[^\n]*\][^{]*\{/g)].reverse()) {
+      let i = m.index + m[0].length, depth = 1;
+      while (i < s.length && depth) { if (s[i] === '{') depth++; else if (s[i] === '}') depth--; i++; }
+      s = s.slice(0, m.index) + s.slice(m.index, i).replace(/[^\n]/g, ' ') + s.slice(i);
+    }
+    const add = (level, at, what, why, fix, lines = 1) => pack.findings.push({ level, file: inside(disk.root, file), line: lineOf(s, at), lines, what, why, ...(fix && { fix }) });
+    for (const [level, re, what, why, fix] of NOIR_RULES) {
+      // A project's own permutation, imported under the built-in's name, is not the built-in.
+      if (what === 'Poseidon2' && /\bas\s+poseidon2_permutation\b|\bfn\s+poseidon2_permutation\b/.test(s)) continue;
+      if (what === 'BN254-only code' && /#\[field\(bls12_381\)\]/.test(s)) continue;
+      if (what === 'the curve point type' && pack.findings.some((f) => f.what === 'Grumpkin points' && f.file === inside(disk.root, file))) continue;
+      const spots = [...s.matchAll(re)].filter((m) => !/^\s*(?:pub(?:\(crate\))?\s+)?mod\b/.test(s.slice(s.lastIndexOf('\n', m.index) + 1)));
+      if (spots.length) add(level, spots[0].index, what, why, fix, new Set(spots.map((m) => lineOf(s, m.index))).size);
+    }
+    const nums = bigNumbers(s), bls = nums.some((n) => n.v > Q_BN254 && n.v < R_BLS), old = nums.filter((n) => n.v >= 2n ** 200n && n.v < R_BN254);
+    const size = nums.find((n) => [R_BN254, R_BN254 - 1n, Q_BN254, (R_BN254 - 1n) / 2n].includes(n.v));
+    if (size) add('stop', size.at, 'BN254 modulus', 'The size of the BN254 field is written into the program.', 'Find out what the number protects, then use the BLS12-381 field size.');
+    else if (!bls && old.length >= TABLE) add('stop', old[0].at, `${old.length} vendored field constants`, 'They all fit BN254, so this looks like a hash built for BN254.', 'Use a hash with BLS12-381 constants.');
+    else if (!bls && old.length) add('look', old[0].at, `${old.length} large constant${old.length > 1 ? 's' : ''}`, 'If this is a hash worked out in advance, such as an empty-tree root, work it out again after the move.');
+  }
+  return [...packs.values()].filter((p) => p.files).reverse().map((p) => ({ ...p, verdict: p.findings.some((f) => f.level === 'stop') ? 'stop' : 'clear' }));
+}
+
 export function lintProject(disk, names) {
   const files = disk.list(['.circom']).filter((f) => !isLibraryCopy(f)).map((file) => ({ file, s: strip(disk.read(file)) }));
   let todo = files.filter(({ s }) => /^\s*component\s+main\b/m.test(s)).map(({ file }) => [file]);
@@ -257,5 +304,5 @@ export function lintProject(disk, names) {
     const c = lintCircuit(file, disk, names, entry);
     return { ...c, verdict: verdict(c) };
   });
-  return { root: disk.root, circuits, code: lintCode(disk) };
+  return { root: disk.root, circuits, noir: lintNoir(disk), code: lintCode(disk) };
 }

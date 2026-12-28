@@ -79,6 +79,19 @@ body.dark { background: #0f1a14; }
 .dark { --line: #37493f; --soft: #a9bab0; --cell: #22332a; --hit: var(--glow); --okc: #9fe0bd; --stopc: #ffb3a8; --code: #1a2a21; }
 :root { --cell: #bcc9c1; --hit: #12211a; --okc: #00593a; --stopc: var(--stop); --code: #ecf1ee; }
 
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.door-card { min-height: 13rem; padding: 1.5rem 1.75rem; border-radius: 10px; background: var(--code); border: 6px solid var(--sign); transition: background-color .4s ease-out, color .4s ease-out, box-shadow .4s ease-out, border-color .4s ease-out; }
+.door-card h3 { margin: 0; }
+.verdict { margin: .75rem 0 .5rem; font-weight: 700; font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.05; letter-spacing: -.02em; }
+.door-card .detail { margin: 0; max-width: 30rem; }
+.door-card[data-state=""], .door-card:not([data-state]), .door-card[data-state=busy] { color: var(--soft); }
+.dark .door-card { border-color: var(--line); }
+.door-card[data-state=paid] { background: #0f1a14; color: var(--glow); border-color: var(--glow); box-shadow: 0 0 50px rgb(160 200 70 / .55); }
+.door-card[data-state=refused] { background: var(--green); color: var(--sign); border-color: var(--sign); outline: 1px solid var(--line); }
+#forge .big { margin-top: .5rem; background: var(--ink); color: var(--sign); border-color: var(--ink); }
+#forge .big:hover { background: var(--green); border-color: var(--green); }
+.dark #forge .big { background: var(--glow); color: #14240b; border-color: var(--glow); }
+
 section { margin: clamp(3rem, 7vw, 5.5rem) 0; }
 section > p, section > ul { max-width: 42rem; }
 h2 { font-weight: 700; font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; letter-spacing: -.015em; margin: 0 0 .75rem; max-width: 24ch; text-wrap: balance; }

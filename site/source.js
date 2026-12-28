@@ -55,14 +55,14 @@ async function listFiles(owner, repo, ref) {
   throw new Error(`GitHub allows 60 lookups an hour from one address, and yours are used up. Wait a bit, or ${OUT}.`);
 }
 
-/** Reads only the circuits and Rust files of a public repo. No key, no server of ours. */
+/** Reads only the circuits, Noir programs and Rust files of a public repo. No key, no server of ours. */
 export async function fromGitHub(text) {
   const [, owner, repo, , asked = 'HEAD', part = ''] = text.match(REPO) ?? [...text.match(SHORT)];
   const sub = part.replace(/\/$/, ''), inPart = (f) => !sub || f === sub || f.startsWith(`${sub}/`);
   const { ref, truncated, files: all } = await listFiles(owner, repo, asked);
   if (!all.some((f) => inPart(f.path))) throw new Error('That project has no such file or folder. Check the link.');
-  const want = all.filter((f) => /\.(circom|rs)$/.test(f.path) && f.size < 2_000_000 && !/(^|\/)(node_modules|target|dist|build)\//.test(f.path))
-    .sort((a, b) => b.path.endsWith('.circom') - a.path.endsWith('.circom'));
+  const want = all.filter((f) => /(\.(circom|rs|nr)|Nargo\.toml)$/.test(f.path) && f.size < 2_000_000 && !/(^|\/)(node_modules|target|dist|build)\//.test(f.path))
+    .sort((a, b) => a.path.endsWith('.rs') - b.path.endsWith('.rs'));
   const files = new Map(), read = async (path) => {
     const f = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path.split('/').map(encodeURIComponent).join('/')}`);
     if (!f.ok) throw new Error(`GitHub answered ${f.status} for ${path}. Try again in a minute.`);
@@ -80,8 +80,7 @@ export async function fromGitHub(text) {
   return {
     files,
     disk: { ...d, list: (endings) => d.list(endings).filter(inPart) },
-    noir: all.some((f) => f.path.endsWith('Nargo.toml') && inPart(f.path)),
-    note: !sub.endsWith('.circom') && (truncated || want.length > LIMIT) ? `This project is large, so only its first ${files.size} circuit and Rust files were read.` : undefined,
+    note: !sub.endsWith('.circom') && (truncated || want.length > LIMIT) ? `This project is large, so only its first ${files.size} circuit and contract files were read.` : undefined,
     link: (f, line) => `https://github.com/${owner}/${repo}/blob/${ref}/${f}#L${line}`,
   };
 }

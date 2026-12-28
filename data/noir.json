@@ -1,0 +1,105 @@
+{
+  "network": "testnet",
+  "source": "https://github.com/hisoka-io/noir-groth16-bls12-381",
+  "commit": "acee1e77ba37ffa7e26e27d06a882894ace4e2a6",
+  "programs": [
+    {
+      "name": "a_6_array",
+      "constraints": 14500,
+      "publicInputs": 0,
+      "contract": "CCFD7TO3VEDZNA7WB2WQTWMLPFUZSJIINU47WMIIK2XAVLSBQVZJGK7Z",
+      "tx": "a745014899951a5810afc0e3d86e772e83f696ce0fb9b7294446d310ed142a84",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "bit_shifts_runtime",
+      "constraints": 2430,
+      "publicInputs": 0,
+      "contract": "CDZZAIGDL6CS2T2F6U6WBYG3J4EG6AIJD5AXOLJUGQZWOJPFJJLFFONI",
+      "tx": "cf4222fb803762742206714b9c9edc4d4f5151bfb371547a4550730b9a4001bd",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "bounded_vec_extend_from_bounded_vec",
+      "constraints": 184771,
+      "publicInputs": 192,
+      "contract": "CCVWSP7ZBIGWTSHGI6KWOI4B3367VEF3UI5P7EX3R6LA32HJPHTJXNGI",
+      "tx": "02aa0c0d3065517a5ffd7af40a84aa34bef8e68af4f54684c12379318214c608",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "howl_deposit",
+      "constraints": 10442,
+      "publicInputs": 12,
+      "contract": "CBNJWZGDXXMUA4MP5JPCKFMEZLPKQEP3L6TGVCAND5OWBQKAJZU5SVJC",
+      "tx": "ca6c5eedcc709b812e6e232d20c12694ffa1564c76b1935d2c78c9ad881f7507",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "howl_withdraw",
+      "constraints": 46170,
+      "publicInputs": 18,
+      "contract": "CCPLSP5FKIR3DCAAO3LXVNXUCOCZG22VK4X6BXJMUTLWIIZUYN2MBZZ7",
+      "tx": "5909c5bad13940d81b91dd999a2b0ee5e056cec58c41cdc774e37dd1c6777855",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "howl_withdraw_ceremony",
+      "publicInputs": 18,
+      "contract": "CDJQG5A24X2MNC6CMFU4LXPD34N44AT7H6XT2F6CG4LONPVGXY6TOFGE",
+      "tx": "7a5421a566b2d80626690d2eb37e14e6be701d627817925ac07f014bb5c7fcef",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "merkle_p2bls",
+      "constraints": 16992,
+      "publicInputs": 1,
+      "contract": "CDYXN6Z5N7YNQOGD6ELYSGQUUU7TRAZZBYNWL2FYJAG4NKTVM6TOSU4O",
+      "tx": "ca7d70839f56940ef36ae98e1c9f33c5e2d29800dff354515f7b754344c070e9",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "nested_array_dynamic",
+      "constraints": 114252,
+      "publicInputs": 1,
+      "contract": "CAIRIPTKV2V7UQNRZQIRWRLMXDJHLHVI5AD3HSQBC4LI2K6SWITNBAUZ",
+      "tx": "d0eba7ec87d8fa25f208e7e375c9a68cb26e52eaa403eaad985a418eb3bb10b4",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "signed_division",
+      "constraints": 2307,
+      "publicInputs": 0,
+      "contract": "CDT6KKH2J2VBRZQ3NAPXWTFXLU7DNUD7NLHE5TCJHO2F7JQKDK4ZKG2F",
+      "tx": "63c68a5db9a744fcc8f796f046c82f1c1f90248fb7f989869ae39d4646619d41",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "smoke",
+      "constraints": 2024,
+      "publicInputs": 2,
+      "contract": "CC423ZM34TRENS545NYZZAL455FQDDQDDVSZMK7PPELJSQE2SUOA5U7C",
+      "tx": "374b2fe451e8dfbe3a85787602763c6be1f69aaf6ec0da56197a34b46b1746ff",
+      "valid": true,
+      "altered": false
+    },
+    {
+      "name": "u128_type",
+      "constraints": 5204,
+      "publicInputs": 0,
+      "contract": "CB3GWASYNEGAAGOYDYIYUASXCEK4M6FFIK6QJV5FHRFQTXGTI43ABUJR",
+      "tx": "a08fd1bd32bc556af014c1de7b4608d7d50ea2510c93cb8edc0894af3d79b014",
+      "valid": true,
+      "altered": false
+    }
+  ]
+}
