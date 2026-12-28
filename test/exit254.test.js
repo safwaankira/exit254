@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { compile, snarkjs } from '../src/circuits.js';
 import { lintRepo, R_BLS, R_BN254 } from '../src/lint.js';
-import { poseidon } from '../src/poseidon.js';
+import { PKG, poseidon } from '../src/poseidon.js';
 import { decodeContractId, encodeContractId } from '../src/rpc.js';
 import { moveRust } from '../src/rust.js';
 import { classify } from '../src/wasm.js';
@@ -20,8 +20,8 @@ const project = (files) => {
 const P = 'pragma circom 2.1.6;\n';
 
 /** Runs a circuit and gives back its first output, or the word "refused". */
-function run(src, curve, input) {
-  const d = project({ 'c.circom': P + src });
+function run(src, curve, input, extra = {}) {
+  const d = project({ 'c.circom': P + src, ...extra });
   const c = compile(path.join(d, 'c.circom'), curve, d);
   assert.ok(c.ok, c.error);
   fs.writeFileSync(path.join(d, 'i.json'), JSON.stringify(input, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
@@ -57,8 +57,8 @@ test('JavaScript, circuit and constants agree for 1 to 9 inputs', () => {
 });
 
 test('WHY WE SWAP: untouched circomlib Poseidon compiles on the new curve and gives a different hash', () => {
-  const original = path.join(ROOT, 'node_modules/circomlib/circuits/poseidon.circom');
-  const got = run(`include "${original}";\ncomponent main = Poseidon(2);`, 'bls12381', { inputs: [1, 2] });
+  const files = Object.fromEntries(['poseidon', 'poseidon_constants'].map((f) => [`${f}.circom`, fs.readFileSync(path.join(PKG('circomlib'), 'circuits', `${f}.circom`), 'utf8')]));
+  const got = run('include "./poseidon.circom";\ncomponent main = Poseidon(2);', 'bls12381', { inputs: [1, 2] }, files);
   assert.equal(typeof got, 'bigint');
   assert.notEqual(got, poseidon([1, 2]));
 });
