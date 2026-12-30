@@ -45,19 +45,31 @@ export function pasted(text) {
 const LIMIT = 200;
 const OUT = 'run the command below on your own copy';
 
+/** The two apps behind the example buttons, at fixed commits, so those buttons never wait for GitHub's file list. */
+const EXAMPLES = {
+  'vwfest/agentvault/f4a093668e0d6c6923d6f9c16e9993139525f0fd': 'circuits/bid-validity/bid_validity.circom contracts/agent-vault/src/groth16.rs contracts/agent-vault/src/lib.rs contracts/agent-vault/src/test.rs contracts/agent-vault/src/vk.rs contracts/mldsa-account/src/lib.rs contracts/mldsa-account/src/test.rs contracts/test-usdc/src/lib.rs contracts/test-usdc/src/test.rs',
+  'Alike001/aidshield-zk-stellar/b95eb99fcc86086dfd6aa1722863904797bf0a93': 'circuits/aidshield/Nargo.toml circuits/aidshield/src/main.nr contracts/aidshield_contract/src/lib.rs contracts/aidshield_verifier/src/lib.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/debug.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/ec.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/field.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/hash.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/lib.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/relations.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/shplemini.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/sumcheck.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/transcript.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/types.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/utils.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/src/verifier.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/tests/negative_tests.rs contracts/aidshield_verifier/vendor/ultrahonk-soroban-verifier/tests/verifier_test.rs',
+};
+
+/** A request that never answers counts as one that failed. */
+const get = (url) => fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => ({ ok: false, status: 0 }));
+
 /** File list from GitHub, or from the jsDelivr mirror once GitHub's hourly limit for this address is used up. */
 async function listFiles(owner, repo, ref) {
-  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`);
+  const known = EXAMPLES[`${owner}/${repo}/${ref}`];
+  if (known) return { ref, files: known.split(' ').map((path) => ({ path, size: 0 })) };
+  const r = await get(`https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`);
   if (r.status === 404) throw new Error(`GitHub has no public project at that link. Check the spelling, or ${OUT}.`);
   if (r.ok) {
     const { tree, truncated } = await r.json();
     return { ref, truncated, files: tree.filter((f) => f.type === 'blob').map(({ path, size }) => ({ path, size })) };
   }
-  if (r.status !== 403 && r.status !== 429) throw new Error(`GitHub answered ${r.status}. Try again in a minute.`);
+  if (r.status && r.status !== 403 && r.status !== 429) throw new Error(`GitHub answered ${r.status}. Try again in a minute.`);
   for (const at of ref === 'HEAD' ? ['main', 'master'] : [ref]) {
-    const m = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${owner}/${repo}@${at}?structure=flat`).catch(() => ({}));
+    const m = await get(`https://data.jsdelivr.com/v1/packages/gh/${owner}/${repo}@${at}?structure=flat`);
     if (m.ok) return { ref: at, files: (await m.json()).files.map(({ name, size }) => ({ path: name.slice(1), size })) };
   }
+  if (!r.status) throw new Error('GitHub did not answer. Check your connection and try again.');
   throw new Error(`GitHub allows 60 lookups an hour from one address, and yours are used up. Wait a bit, or ${OUT}.`);
 }
 
@@ -74,9 +86,16 @@ export async function fromGitHub(text) {
   const want = all.filter((f) => /(\.(circom|rs|nr)|Nargo\.toml)$/.test(f.path) && f.size < 2_000_000 && !/(^|\/)(node_modules|target|dist|build)\//.test(f.path))
     .sort((a, b) => a.path.endsWith('.rs') - b.path.endsWith('.rs'));
   const files = new Map(), read = async (path) => {
-    const f = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path.split('/').map(encodeURIComponent).join('/')}`);
-    if (!f.ok) throw new Error(`GitHub answered ${f.status} for ${path}. Try again in a minute.`);
-    files.set(path, await f.text());
+    const at = path.split('/').map(encodeURIComponent).join('/');
+    let body, last;
+    // GitHub first, then the jsDelivr mirror of the same commit. A HEAD link has no fixed commit to ask the mirror for.
+    for (const url of [`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${at}`, ref !== 'HEAD' && `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${ref}/${at}`]) {
+      if (body !== undefined || !url) continue;
+      const f = await get(url);
+      if (f.ok) body = await f.text().catch(() => undefined); else last ??= f.status;
+    }
+    if (body === undefined) throw new Error(last ? `GitHub answered ${last} for ${path}. Try again in a minute.` : 'GitHub did not answer. Check your connection and try again.');
+    files.set(path, body);
   };
   if (sub.endsWith('.circom')) {
     // A link to one circuit: read it and whatever it includes, nothing else.

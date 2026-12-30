@@ -363,3 +363,17 @@ test('Noir move: swaps the hash and nothing else, and the result checks clean', 
   const after = Object.fromEntries(lintRepo(path.join(out, 'project')).noir.map((p) => [p.package, p.verdict]));
   assert.deepEqual([after.app, after.lib, after.odd], ['clear', 'clear', 'stop']);
 });
+
+test('the example buttons work when GitHub refuses or never answers', async () => {
+  const { fromGitHub } = await import('../docs/source.js'), real = globalThis.fetch, asked = [];
+  const link = 'https://github.com/Alike001/aidshield-zk-stellar/tree/b95eb99fcc86086dfd6aa1722863904797bf0a93';
+  try {
+    globalThis.fetch = async (url) => { asked.push(url); return url.includes('jsdelivr') ? new Response('fn main() {}') : new Response('', { status: 403 }); };
+    const src = await fromGitHub(link);
+    assert.ok(src.files.has('circuits/aidshield/src/main.nr'));
+    assert.ok(!asked.some((u) => u.includes('api.github.com')));
+    globalThis.fetch = async () => { throw new DOMException('timed out', 'TimeoutError'); };
+    await assert.rejects(fromGitHub(link), /did not answer/);
+    await assert.rejects(fromGitHub('https://github.com/a/b'), /did not answer/);
+  } finally { globalThis.fetch = real; }
+});

@@ -172,7 +172,6 @@ Both contracts refused a higher amount and a second use of the same proof ([`dat
 | Contract ID to verdict over plain RPC, also used by the page | [`src/rpc.js`](src/rpc.js) |
 | Forging a proof from a published secret, and asking Stellar what it would do, with no wallet | [`src/curve.js`](src/curve.js), [`src/simulate.js`](src/simulate.js) |
 | Swapping the hash in a Noir project | [`swapPoseidon2`](src/lint-core.js), [`src/noir-move.js`](src/noir-move.js) |
-| Swapping the hash in a Noir project | [`swapPoseidon2`](src/lint-core.js), [`src/noir-move.js`](src/noir-move.js) |
 | Noir proofs in Stellar's byte order | [`src/noir.js`](src/noir.js) |
 | Finding what is tied to BN254, following calls. Also used by the page | [`src/lint-core.js`](src/lint-core.js) |
 | Rewriting the contract | [`src/rust.js`](src/rust.js) |
